@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { isEditorOrAbove, isSuperAdmin, publishedOrAuthenticated } from "../access";
 import {
+  createGeoLocationField,
   editorialMetricsGroup,
   externalRefIdField,
   galleryField,
@@ -111,6 +112,7 @@ export const Rentals: CollectionConfig = {
     { name: "description", type: "textarea", required: true },
     stringListField("specs", "Specifications", "Spec"),
     stringListField("inclusions", "Inclusions", "Inclusion"),
+    createGeoLocationField(false),
     editorialMetricsGroup,
     seoFields,
   ],

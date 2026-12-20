@@ -7,15 +7,15 @@ import { revalidatePath, revalidateTag } from "next/cache";
 
 function safeRevalidateTag(tag: string) {
   try {
-    revalidateTag(tag, "max");
+    revalidateTag(tag, { expire: 0 });
   } catch {
     // Ignored when executed outside Next.js request context (e.g., CLI seed scripts)
   }
 }
 
-function safeRevalidatePath(path: string) {
+function safeRevalidatePath(path: string, type?: "page" | "layout") {
   try {
-    revalidatePath(path);
+    revalidatePath(path, type);
   } catch {
     // Ignored when executed outside Next.js request context (e.g., CLI seed scripts)
   }
@@ -56,6 +56,9 @@ export function createRevalidateHooks(opts: RevalidateOptions): {
     safeRevalidateTag(opts.collectionTag);
     if (opts.extraTags) {
       for (const tag of opts.extraTags) safeRevalidateTag(tag);
+      if (opts.extraTags.includes("global:homepage")) {
+        safeRevalidatePath("/");
+      }
     }
     if (opts.listPath) safeRevalidatePath(opts.listPath);
     if (doc.slug && opts.entityTagPrefix) {
@@ -96,11 +99,12 @@ export function createRevalidateHooks(opts: RevalidateOptions): {
 
 export function createGlobalRevalidateHook(
   globalTag: string,
-  paths: string[] = ["/"]
+  paths: string[] = ["/"],
+  type?: "page" | "layout"
 ): GlobalAfterChangeHook {
   return ({ doc, req }) => {
     safeRevalidateTag(globalTag);
-    for (const p of paths) safeRevalidatePath(p);
+    for (const p of paths) safeRevalidatePath(p, type);
     logAudit("global_change", globalTag, (doc as { id?: string | number }).id, req.user?.id);
     return doc;
   };

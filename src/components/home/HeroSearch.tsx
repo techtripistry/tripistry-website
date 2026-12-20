@@ -93,7 +93,19 @@ const STORE_CATEGORIES = [
   "Resort Fashion & Decor",
 ];
 
-export function HeroSearch() {
+export function HeroSearch({
+  heroBadge = "Anjuna · Vagator · Assagao · South Goa",
+  heroTitle = "Curated Goa Stays, Yachts & Local Experiences",
+  heroSubtitle = "Handpicked private-pool villas, Grand Island scuba adventures, cliffside sundowners, self-drive rides, and authentic Goan hospitality—all in one trusted marketplace.",
+  reelsButtonLabel = "Watch Goa Reels",
+  heroImage = "/images/hero-goa.jpg",
+}: {
+  heroBadge?: string;
+  heroTitle?: string;
+  heroSubtitle?: string;
+  reelsButtonLabel?: string;
+  heroImage?: string;
+}) {
   const router = useRouter();
   const [serviceType, setServiceType] = useState<ServiceType>("villas");
 
@@ -186,8 +198,8 @@ export function HeroSearch() {
     <section className="relative overflow-hidden bg-[#171717]">
       <div className="absolute inset-0">
         <Image
-          src="/images/hero-goa.jpg"
-          alt="Sunlit Goan luxury villa terrace overlooking the Arabian Sea"
+          src={heroImage}
+          alt={heroTitle}
           fill
           priority
           sizes="100vw"
@@ -203,17 +215,15 @@ export function HeroSearch() {
         <div className="max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/95 px-3.5 py-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#056CB9] shadow-xs">
             <MapPin className="h-3.5 w-3.5" />
-            Anjuna · Vagator · Assagao · South Goa
+            {heroBadge}
           </span>
 
           <h1 className="mt-5 text-[34px] sm:text-[46px] lg:text-[54px] font-bold leading-[1.12] tracking-tight text-white">
-            Curated Goa Stays, Yachts &amp; Local Experiences
+            {heroTitle}
           </h1>
 
           <p className="mt-4 max-w-2xl text-[15px] sm:text-[17px] leading-relaxed text-white/90">
-            Handpicked private-pool villas, Grand Island scuba adventures,
-            cliffside sundowners, self-drive rides, and authentic Goan hospitality—all
-            in one trusted marketplace.
+            {heroSubtitle}
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -222,7 +232,7 @@ export function HeroSearch() {
               className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 text-[13px] font-semibold text-white backdrop-blur-xs transition-all duration-200 hover:bg-[#056CB9] hover:border-[#056CB9] active:scale-[0.98]"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
-              <span>Watch Goa Reels</span>
+              <span>{reelsButtonLabel}</span>
             </a>
           </div>
         </div>

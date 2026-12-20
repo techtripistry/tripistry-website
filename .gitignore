@@ -28,8 +28,12 @@ yarn-error.log*
 .env*
 !.env.example
 
-# payload local dev uploads & local postgres cluster
+# payload local dev uploads, backups & local postgres cluster
 /media/
+/reel-videos/
+/media-test/
+/reel-videos-test/
+/backups/
 /.pgdata/
 
 # typescript

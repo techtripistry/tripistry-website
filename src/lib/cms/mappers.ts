@@ -249,6 +249,16 @@ export function mapBlogDoc(doc: any): BlogPost {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function mapReelDoc(doc: any): GoaReel {
+  const uploadedVideo = resolveMediaUrl(doc.video, "original", "");
+  const externalVideo =
+    typeof doc.videoUrl === "string" ? doc.videoUrl.trim() : "";
+  const videoUrl = uploadedVideo || externalVideo || undefined;
+  const image = resolveMediaUrl(
+    doc.image,
+    "card",
+    videoUrl ? "" : "/images/yacht-sunset-goa.jpg"
+  );
+
   return {
     id: String(doc.id),
     title: String(doc.title),
@@ -258,7 +268,8 @@ export function mapReelDoc(doc: any): GoaReel {
     views: String(doc.views || "0"),
     likes: Number(doc.likes ?? 0),
     caption: String(doc.caption || ""),
-    image: resolveMediaUrl(doc.image, "card", "/images/yacht-sunset-goa.jpg"),
+    image,
+    videoUrl,
     ctaLabel: String(doc.ctaLabel || "Explore"),
     ctaHref: String(doc.ctaHref || "/experiences"),
   };

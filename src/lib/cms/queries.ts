@@ -300,9 +300,207 @@ export const getHeaderNavigation = cache(async (): Promise<NavItem[]> => {
   return cached();
 });
 
+const DEFAULT_SOCIAL_LINKS = [
+  { label: "Instagram", href: "https://www.instagram.com/" },
+  { label: "Facebook", href: "https://www.facebook.com/" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/" },
+];
+
+const DEFAULT_FOOTER_HEADINGS = {
+  exploreHeading: "Explore Goa",
+  blogHeading: "Travel Journal",
+  companyHeading: "Company & Support",
+};
+
+export interface SectionHeaderConfig {
+  enabled: boolean;
+  eyebrow?: string;
+  title: string;
+  description: string;
+  actionLabel?: string;
+  actionHref?: string;
+}
+
+export interface HowItWorksStepConfig {
+  step: string;
+  iconName: "Compass" | "KeyRound" | "ShieldCheck";
+  title: string;
+  body: string;
+}
+
+export interface DiscoveryCtaConfig {
+  enabled: boolean;
+  badge: string;
+  title: string;
+  description: string;
+  primaryLabel: string;
+  primaryHref: string;
+  secondaryLabel: string;
+  secondaryHref: string;
+  image: string;
+}
+
+const DEFAULT_HOW_IT_WORKS_STEPS: HowItWorksStepConfig[] = [
+  {
+    step: "01",
+    iconName: "Compass",
+    title: "Discover Verified Goa Listings",
+    body: "Filter handpicked North & South Goa villas, yachts, water sports, dining tables, and rentals checked in person by our Anjuna team.",
+  },
+  {
+    step: "02",
+    iconName: "KeyRound",
+    title: "Bundle Into One Unified Cart",
+    body: "Combine your villa dates, airport cab, scuba slots, and artisanal gifts in a single itinerary checkout with clear INR pricing.",
+  },
+  {
+    step: "03",
+    iconName: "ShieldCheck",
+    title: "Arrive With Local Concierge Support",
+    body: "Connect directly with verified Goa hosts and our local helpline (+91 92724-90578) from airport pickup to check-out.",
+  },
+];
+
+const DEFAULT_HOMEPAGE_SECTIONS = {
+  heroBadge: "Anjuna · Vagator · Assagao · South Goa",
+  heroTitle: "Curated Goa Stays, Yachts & Local Experiences",
+  heroSubtitle:
+    "Handpicked private-pool villas, Grand Island scuba adventures, cliffside sundowners, self-drive rides, and authentic Goan hospitality—all in one trusted marketplace.",
+  reelsButtonLabel: "Watch Goa Reels",
+  heroImage: "/images/hero-goa.jpg",
+  exploreSection: {
+    enabled: true,
+    eyebrow: "",
+    title: "Explore Goa Experiences",
+    description:
+      "Jump straight into Goa's most popular bookings—from river cruises, private yachts, and water sports to luxury villas, rentals, and guided tours.",
+    actionLabel: "Browse All Experiences",
+    actionHref: "/experiences",
+  } satisfies SectionHeaderConfig,
+  reelsSection: {
+    enabled: true,
+    eyebrow: "Tripistry Goa Shorts",
+    title: "Watch Goa in Motion",
+    description:
+      "Swipe through vertical Goa reels—from Mandovi yacht sunsets and Assagao pool villas to Grand Island reefs and Dudhsagar trails.",
+    actionLabel: "Open Shorts Feed",
+    actionHref: "#goa-reels",
+  } satisfies SectionHeaderConfig,
+  categoriesSection: {
+    enabled: true,
+    eyebrow: "Goa By Mood",
+    title: "Explore Goa Experience Categories",
+    description:
+      "From private-pool heritage villas in Assagao to Grand Island reefs, cliffside sundowners, and Fontainhas heritage trails.",
+    actionLabel: "All Experiences",
+    actionHref: "/experiences",
+  } satisfies SectionHeaderConfig,
+  collectionsSection: {
+    enabled: true,
+    eyebrow: "Tripistry Ecosystem",
+    title: "Curated Collections",
+    description:
+      "Every layer of your Goa trip under one roof—experiences, local artisanal goods, and verified coastal mobility.",
+  } satisfies SectionHeaderConfig,
+  staysSection: {
+    enabled: true,
+    eyebrow: "Handpicked Inventory",
+    title: "Exclusive Luxury Villas & Stays",
+    description:
+      "Verified private-pool villas, restored Indo-Portuguese manors, and beachfront South Goa retreats vetted by our Anjuna team.",
+    actionLabel: "Browse All Stays",
+    actionHref: "/stays",
+  } satisfies SectionHeaderConfig,
+  experiencesSection: {
+    enabled: true,
+    eyebrow: "Local Adventures & Dining",
+    title: "Curated Goa Experiences",
+    description:
+      "Book Grand Island scuba combos, Dudhsagar 4x4 safaris, cliffside sundowner tables, and Fontainhas heritage walks with transparent pricing.",
+    actionLabel: "View All Experiences",
+    actionHref: "/experiences",
+  } satisfies SectionHeaderConfig,
+  packagesSection: {
+    enabled: true,
+    eyebrow: "",
+    title: "Multi-Day Goa Tour Packages",
+    description:
+      "Complete 3-day to 7-day curated Goa itineraries bundling handpicked stays, private transfers, and signature coastal experiences.",
+    actionLabel: "View All Packages",
+    actionHref: "/experiences/?category=Sightseeing+%26+Tours",
+  } satisfies SectionHeaderConfig,
+  howItWorksSection: {
+    enabled: true,
+    eyebrow: "Simple & Transparent",
+    title: "How Tripistry Works",
+    description:
+      "Plan, bundle, and enjoy Goa without fragmented WhatsApp threads or last-minute surprises.",
+  } satisfies SectionHeaderConfig,
+  howItWorksSteps: DEFAULT_HOW_IT_WORKS_STEPS,
+  hostsSection: {
+    enabled: true,
+    eyebrow: "Trusted Local Community",
+    title: "Meet Our Goa Hosts",
+    description:
+      "Property curators, licensed yacht skippers, and Panjim heritage storytellers bringing authentic Goan warmth to every booking.",
+    actionLabel: "Meet All Hosts",
+    actionHref: "/hosts",
+  } satisfies SectionHeaderConfig,
+  blogSection: {
+    enabled: true,
+    eyebrow: "Goa Journal",
+    title: "Local Stories, Itineraries & Guides",
+    description:
+      "Practical neighborhood breakdowns, yacht route guides, and hidden-gem itineraries written by Goa locals.",
+    actionLabel: "Read the Blog",
+    actionHref: "/blog",
+  } satisfies SectionHeaderConfig,
+  discoveryCta: {
+    enabled: true,
+    badge: "Custom Goa Escapes",
+    title: "Ready for Private Yachts, Hidden Coves & Golden-Hour Goa?",
+    description:
+      "Whether you are planning a 4-day coastal itinerary, a sunset Mandovi yacht charter with drone coverage, or a self-drive expedition, browse our verified Goa fleet and experiences.",
+    primaryLabel: "Explore Yachts & Rentals",
+    primaryHref: "/rentals",
+    secondaryLabel: "View 4-Day Goa Package",
+    secondaryHref: "/experiences/goa-explorer-4-days-3-nights",
+    image: "/images/yacht-sunset-goa.jpg",
+  } satisfies DiscoveryCtaConfig,
+  hostCta: {
+    enabled: true,
+    eyebrow: "Tripistry Earners Club",
+    title: "Host Your Goa Villa, Experience, or Fleet on Tripistry",
+    description:
+      "Partner with our Anjuna concierge team to reach high-intent travelers seeking authentic Goan stays, water sports, culinary tables, and coastal rentals.",
+    actionLabel: "Join Earners Club",
+    actionHref: "/become-a-host",
+  } satisfies SectionHeaderConfig,
+};
+
+function mergeSection(
+  raw: Partial<SectionHeaderConfig> | null | undefined,
+  fallback: SectionHeaderConfig
+): SectionHeaderConfig {
+  return {
+    enabled: raw?.enabled !== false,
+    eyebrow: raw?.eyebrow ?? fallback.eyebrow,
+    title: raw?.title?.trim() || fallback.title,
+    description: raw?.description?.trim() || fallback.description,
+    actionLabel: raw?.actionLabel ?? fallback.actionLabel,
+    actionHref: raw?.actionHref ?? fallback.actionHref,
+  };
+}
+
 export const getSiteSettings = cache(async () => {
   if (!isCmsDatabaseConfigured()) {
-    return { ...CONTACT_INFO, footerLinks: FOOTER_LINKS };
+    return {
+      ...CONTACT_INFO,
+      logoUrl: "/images/logo.png",
+      footerHeadings: DEFAULT_FOOTER_HEADINGS,
+      socialLinks: DEFAULT_SOCIAL_LINKS,
+      footerLinks: FOOTER_LINKS,
+    };
   }
   const cached = unstable_cache(
     async () => {
@@ -314,13 +512,18 @@ export const getSiteSettings = cache(async () => {
       const settings = rawSettings as {
         company?: string;
         tagline?: string;
+        logo?: string | { url?: string | null };
         address?: string;
         phone?: string;
         email?: string;
         supportEmail?: string;
         hours?: string;
+        socialLinks?: Array<{ label: string; href: string }>;
       } | null;
       const footer = rawFooter as {
+        exploreHeading?: string;
+        blogHeading?: string;
+        companyHeading?: string;
         explore?: Array<{ label: string; href: string }>;
         blog?: Array<{ label: string; href: string }>;
         company?: Array<{ label: string; href: string }>;
@@ -328,11 +531,26 @@ export const getSiteSettings = cache(async () => {
       return {
         company: settings?.company || CONTACT_INFO.company,
         tagline: settings?.tagline || CONTACT_INFO.tagline,
+        logoUrl: resolveMediaUrl(settings?.logo, "original", "/images/logo.png"),
         address: settings?.address || CONTACT_INFO.address,
         phone: settings?.phone || CONTACT_INFO.phone,
         email: settings?.email || CONTACT_INFO.email,
         supportEmail: settings?.supportEmail || CONTACT_INFO.supportEmail,
         hours: settings?.hours || CONTACT_INFO.hours,
+        footerHeadings: {
+          exploreHeading:
+            footer?.exploreHeading?.trim() ||
+            DEFAULT_FOOTER_HEADINGS.exploreHeading,
+          blogHeading:
+            footer?.blogHeading?.trim() || DEFAULT_FOOTER_HEADINGS.blogHeading,
+          companyHeading:
+            footer?.companyHeading?.trim() ||
+            DEFAULT_FOOTER_HEADINGS.companyHeading,
+        },
+        socialLinks:
+          Array.isArray(settings?.socialLinks) && settings.socialLinks.length > 0
+            ? settings.socialLinks.map((s) => ({ label: s.label, href: s.href }))
+            : DEFAULT_SOCIAL_LINKS,
         footerLinks: {
           explore:
             Array.isArray(footer?.explore) && footer.explore.length > 0
@@ -358,6 +576,7 @@ export const getSiteSettings = cache(async () => {
 export const getHomepageHighlights = cache(async () => {
   if (!isCmsDatabaseConfigured()) {
     return {
+      ...DEFAULT_HOMEPAGE_SECTIONS,
       experienceCategories: EXPERIENCE_CATEGORIES,
       curatedCollections: CURATED_COLLECTIONS,
     };
@@ -371,6 +590,26 @@ export const getHomepageHighlights = cache(async () => {
         overrideAccess: false,
       });
       const hp = rawHp as {
+        heroBadge?: string;
+        heroTitle?: string;
+        heroSubtitle?: string;
+        reelsButtonLabel?: string;
+        heroImage?: string | { url?: string | null };
+        exploreSection?: Partial<SectionHeaderConfig>;
+        reelsSection?: Partial<SectionHeaderConfig>;
+        categoriesSection?: Partial<SectionHeaderConfig>;
+        collectionsSection?: Partial<SectionHeaderConfig>;
+        staysSection?: Partial<SectionHeaderConfig>;
+        experiencesSection?: Partial<SectionHeaderConfig>;
+        packagesSection?: Partial<SectionHeaderConfig>;
+        howItWorksSection?: Partial<SectionHeaderConfig>;
+        howItWorksSteps?: Array<Partial<HowItWorksStepConfig>>;
+        hostsSection?: Partial<SectionHeaderConfig>;
+        blogSection?: Partial<SectionHeaderConfig>;
+        discoveryCta?: Partial<DiscoveryCtaConfig> & {
+          image?: string | { url?: string | null };
+        };
+        hostCta?: Partial<SectionHeaderConfig>;
         experienceCategories?: Array<{
           title: string;
           subtitle?: string;
@@ -387,7 +626,108 @@ export const getHomepageHighlights = cache(async () => {
           image?: string | { url?: string | null };
         }>;
       } | null;
+
+      const howItWorksSteps: HowItWorksStepConfig[] =
+        Array.isArray(hp?.howItWorksSteps) && hp.howItWorksSteps.length > 0
+          ? hp.howItWorksSteps.map((s, idx) => ({
+              step: s.step || `0${idx + 1}`,
+              iconName:
+                s.iconName === "KeyRound" || s.iconName === "ShieldCheck"
+                  ? s.iconName
+                  : "Compass",
+              title: s.title || "",
+              body: s.body || "",
+            }))
+          : DEFAULT_HOW_IT_WORKS_STEPS;
+
+      const discoveryCta: DiscoveryCtaConfig = {
+        enabled: hp?.discoveryCta?.enabled !== false,
+        badge:
+          hp?.discoveryCta?.badge?.trim() ||
+          DEFAULT_HOMEPAGE_SECTIONS.discoveryCta.badge,
+        title:
+          hp?.discoveryCta?.title?.trim() ||
+          DEFAULT_HOMEPAGE_SECTIONS.discoveryCta.title,
+        description:
+          hp?.discoveryCta?.description?.trim() ||
+          DEFAULT_HOMEPAGE_SECTIONS.discoveryCta.description,
+        primaryLabel:
+          hp?.discoveryCta?.primaryLabel?.trim() ||
+          DEFAULT_HOMEPAGE_SECTIONS.discoveryCta.primaryLabel,
+        primaryHref:
+          hp?.discoveryCta?.primaryHref?.trim() ||
+          DEFAULT_HOMEPAGE_SECTIONS.discoveryCta.primaryHref,
+        secondaryLabel:
+          hp?.discoveryCta?.secondaryLabel?.trim() ||
+          DEFAULT_HOMEPAGE_SECTIONS.discoveryCta.secondaryLabel,
+        secondaryHref:
+          hp?.discoveryCta?.secondaryHref?.trim() ||
+          DEFAULT_HOMEPAGE_SECTIONS.discoveryCta.secondaryHref,
+        image: resolveMediaUrl(
+          hp?.discoveryCta?.image,
+          "card",
+          DEFAULT_HOMEPAGE_SECTIONS.discoveryCta.image
+        ),
+      };
+
       return {
+        heroBadge:
+          hp?.heroBadge?.trim() || DEFAULT_HOMEPAGE_SECTIONS.heroBadge,
+        heroTitle:
+          hp?.heroTitle?.trim() || DEFAULT_HOMEPAGE_SECTIONS.heroTitle,
+        heroSubtitle:
+          hp?.heroSubtitle?.trim() || DEFAULT_HOMEPAGE_SECTIONS.heroSubtitle,
+        reelsButtonLabel:
+          hp?.reelsButtonLabel?.trim() ||
+          DEFAULT_HOMEPAGE_SECTIONS.reelsButtonLabel,
+        heroImage: resolveMediaUrl(
+          hp?.heroImage,
+          "hero",
+          DEFAULT_HOMEPAGE_SECTIONS.heroImage
+        ),
+        exploreSection: mergeSection(
+          hp?.exploreSection,
+          DEFAULT_HOMEPAGE_SECTIONS.exploreSection
+        ),
+        reelsSection: mergeSection(
+          hp?.reelsSection,
+          DEFAULT_HOMEPAGE_SECTIONS.reelsSection
+        ),
+        categoriesSection: mergeSection(
+          hp?.categoriesSection,
+          DEFAULT_HOMEPAGE_SECTIONS.categoriesSection
+        ),
+        collectionsSection: mergeSection(
+          hp?.collectionsSection,
+          DEFAULT_HOMEPAGE_SECTIONS.collectionsSection
+        ),
+        staysSection: mergeSection(
+          hp?.staysSection,
+          DEFAULT_HOMEPAGE_SECTIONS.staysSection
+        ),
+        experiencesSection: mergeSection(
+          hp?.experiencesSection,
+          DEFAULT_HOMEPAGE_SECTIONS.experiencesSection
+        ),
+        packagesSection: mergeSection(
+          hp?.packagesSection,
+          DEFAULT_HOMEPAGE_SECTIONS.packagesSection
+        ),
+        howItWorksSection: mergeSection(
+          hp?.howItWorksSection,
+          DEFAULT_HOMEPAGE_SECTIONS.howItWorksSection
+        ),
+        howItWorksSteps,
+        hostsSection: mergeSection(
+          hp?.hostsSection,
+          DEFAULT_HOMEPAGE_SECTIONS.hostsSection
+        ),
+        blogSection: mergeSection(
+          hp?.blogSection,
+          DEFAULT_HOMEPAGE_SECTIONS.blogSection
+        ),
+        discoveryCta,
+        hostCta: mergeSection(hp?.hostCta, DEFAULT_HOMEPAGE_SECTIONS.hostCta),
         experienceCategories:
           Array.isArray(hp?.experienceCategories) && hp.experienceCategories.length > 0
             ? hp.experienceCategories.map(
@@ -443,6 +783,7 @@ export interface CmsPageDoc {
   slug: string;
   title: string;
   template: "standard" | "legal";
+  heroEyebrow?: string;
   heroSubtitle?: string;
   lastUpdatedLabel?: string;
 }
@@ -464,6 +805,7 @@ export const getPageBySlug = cache(async (slug: string): Promise<CmsPageDoc | nu
         slug?: string;
         title?: string;
         template?: "standard" | "legal";
+        heroEyebrow?: string;
         heroSubtitle?: string;
         lastUpdatedLabel?: string;
       }
@@ -473,6 +815,7 @@ export const getPageBySlug = cache(async (slug: string): Promise<CmsPageDoc | nu
     slug: doc.slug,
     title: doc.title,
     template: doc.template === "legal" ? "legal" : "standard",
+    heroEyebrow: doc.heroEyebrow,
     heroSubtitle: doc.heroSubtitle,
     lastUpdatedLabel: doc.lastUpdatedLabel,
   };

@@ -52,7 +52,11 @@ export default async function RootLayout({
     <html lang="en" className={`${plusJakarta.variable} ${dmSans.variable}`}>
       <body className="min-h-screen flex flex-col bg-white text-[#171717] antialiased">
         <TripistryProvider>
-          <Header navItems={navItems} />
+          <Header
+            navItems={navItems}
+            logoUrl={siteSettings.logoUrl}
+            companyName={siteSettings.company}
+          />
           <ScrollFeedback />
           <main className="flex-1">{children}</main>
           <Footer settings={siteSettings} />

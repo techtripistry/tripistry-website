@@ -95,40 +95,131 @@ export const seoFields: Field = {
   ],
 };
 
-export const geoLocationField: Field = {
-  name: "geo",
-  type: "group",
-  label: "Map Coordinates (Goa)",
-  fields: [
+export function createGeoLocationField(required = true): Field {
+  return {
+    name: "geo",
+    type: "group",
+    label: "Map Coordinates (Click / Search / Add)",
+    admin: {
+      components: {
+        Field: "@/payload/components/MapLocationField#MapLocationField",
+      },
+    },
+    fields: [
+      {
+        type: "row",
+        fields: [
+          {
+            name: "lat",
+            type: "number",
+            required,
+            min: 14.5,
+            max: 16.0,
+            admin: {
+              width: "50%",
+              step: 0.0001,
+            },
+          },
+          {
+            name: "lng",
+            type: "number",
+            required,
+            min: 73.4,
+            max: 74.6,
+            admin: {
+              width: "50%",
+              step: 0.0001,
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export const geoLocationField: Field = createGeoLocationField(true);
+
+export interface SectionHeaderDefaults {
+  name: string;
+  label: string;
+  eyebrow?: string;
+  title: string;
+  description: string;
+  actionLabel?: string;
+  actionHref?: string;
+  withAction?: boolean;
+}
+
+export function sectionHeaderFields(cfg: SectionHeaderDefaults): Field {
+  const baseFields: Field[] = [
+    {
+      name: "enabled",
+      type: "checkbox",
+      label: "Show this section on the homepage",
+      defaultValue: true,
+    },
     {
       type: "row",
       fields: [
         {
-          name: "lat",
-          type: "number",
-          required: true,
-          min: 14.5,
-          max: 16.0,
-          admin: {
-            width: "50%",
-            step: 0.0001,
-          },
+          name: "eyebrow",
+          type: "text",
+          label: "Section Eyebrow / Tag",
+          defaultValue: cfg.eyebrow || "",
+          admin: { width: "40%" },
         },
         {
-          name: "lng",
-          type: "number",
+          name: "title",
+          type: "text",
+          label: "Section Name / Heading (Editable)",
           required: true,
-          min: 73.4,
-          max: 74.6,
+          defaultValue: cfg.title,
           admin: {
-            width: "50%",
-            step: 0.0001,
+            width: "60%",
+            description: "Displayed as the main heading for this website section.",
           },
         },
       ],
     },
-  ],
-};
+    {
+      name: "description",
+      type: "textarea",
+      label: "Section Subtitle / Description",
+      defaultValue: cfg.description,
+    },
+  ];
+
+  if (cfg.withAction !== false) {
+    baseFields.push({
+      type: "row",
+      fields: [
+        {
+          name: "actionLabel",
+          type: "text",
+          label: "Section Link / Button Label",
+          defaultValue: cfg.actionLabel || "",
+          admin: { width: "50%" },
+        },
+        {
+          name: "actionHref",
+          type: "text",
+          label: "Section Link / Button URL",
+          defaultValue: cfg.actionHref || "",
+          validate: (val: unknown) =>
+            !val || isSafeHref(typeof val === "string" ? val : null),
+          admin: { width: "50%" },
+        },
+      ],
+    });
+  }
+
+  return {
+    name: cfg.name,
+    type: "group",
+    label: cfg.label,
+    fields: baseFields,
+  };
+}
 
 export const editorialMetricsGroup: Field = {
   name: "editorialMetrics",

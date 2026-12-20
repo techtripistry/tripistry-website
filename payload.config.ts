@@ -14,6 +14,7 @@ import {
   Media,
   Pages,
   Redirects,
+  ReelVideos,
   Reels,
   Regions,
   Rentals,
@@ -78,6 +79,7 @@ export default buildConfig({
   collections: [
     CmsUsers,
     Media,
+    ReelVideos,
     Regions,
     Hosts,
     Stays,
@@ -121,6 +123,9 @@ export default buildConfig({
             collections: {
               media: {
                 prefix: "cms-media",
+              },
+              "reel-videos": {
+                prefix: "cms-reels",
               },
             },
             bucket: process.env.S3_BUCKET || "",

@@ -5,11 +5,18 @@ import { Mail, MapPin, Phone } from "lucide-react";
 export interface FooterSettings {
   company: string;
   tagline: string;
+  logoUrl?: string;
   address: string;
   phone: string;
   email: string;
   supportEmail?: string;
   hours?: string;
+  footerHeadings?: {
+    exploreHeading: string;
+    blogHeading: string;
+    companyHeading: string;
+  };
+  socialLinks?: Array<{ label: string; href: string }>;
   footerLinks: {
     explore: Array<{ label: string; href: string }>;
     blog: Array<{ label: string; href: string }>;
@@ -19,6 +26,16 @@ export interface FooterSettings {
 
 export function Footer({ settings }: { settings: FooterSettings }) {
   const { footerLinks } = settings;
+  const headings = settings.footerHeadings ?? {
+    exploreHeading: "Explore Goa",
+    blogHeading: "Travel Journal",
+    companyHeading: "Company & Support",
+  };
+  const socialLinks = settings.socialLinks ?? [
+    { label: "Instagram", href: "https://www.instagram.com/" },
+    { label: "Facebook", href: "https://www.facebook.com/" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/" },
+  ];
 
   return (
     <footer className="border-t border-[#E8E7E2] bg-[#FAF9F5] text-[#171717]">
@@ -28,7 +45,7 @@ export function Footer({ settings }: { settings: FooterSettings }) {
           <div className="lg:col-span-4 space-y-4">
             <Link href="/" className="inline-flex items-center">
               <Image
-                src="/images/logo.png"
+                src={settings.logoUrl || "/images/logo.png"}
                 alt={settings.company}
                 width={170}
                 height={53}
@@ -71,7 +88,7 @@ export function Footer({ settings }: { settings: FooterSettings }) {
           {/* Explore */}
           <div className="lg:col-span-3 space-y-3.5">
             <h3 className="text-[14px] font-semibold uppercase tracking-wider text-[#171717]">
-              Explore Goa
+              {headings.exploreHeading}
             </h3>
             <ul className="space-y-2.5">
               {footerLinks.explore.map((item) => (
@@ -90,7 +107,7 @@ export function Footer({ settings }: { settings: FooterSettings }) {
           {/* Blog */}
           <div className="lg:col-span-2 space-y-3.5">
             <h3 className="text-[14px] font-semibold uppercase tracking-wider text-[#171717]">
-              Travel Journal
+              {headings.blogHeading}
             </h3>
             <ul className="space-y-2.5">
               {footerLinks.blog.map((item) => (
@@ -109,7 +126,7 @@ export function Footer({ settings }: { settings: FooterSettings }) {
           {/* Company & Legal */}
           <div className="lg:col-span-3 space-y-3.5">
             <h3 className="text-[14px] font-semibold uppercase tracking-wider text-[#171717]">
-              Company &amp; Support
+              {headings.companyHeading}
             </h3>
             <ul className="space-y-2.5">
               {footerLinks.company.map((item) => (
@@ -133,34 +150,19 @@ export function Footer({ settings }: { settings: FooterSettings }) {
             reserved.
           </p>
 
-          <div className="flex items-center gap-3">
-            <a
-              href="https://www.instagram.com/"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Tripistry on Instagram"
-              className="rounded-[8px] border border-[#E8E7E2] bg-white px-3 py-1.5 text-[12px] font-medium text-[#666666] transition-colors hover:border-[#056CB9] hover:text-[#056CB9]"
-            >
-              Instagram
-            </a>
-            <a
-              href="https://www.facebook.com/"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Tripistry on Facebook"
-              className="rounded-[8px] border border-[#E8E7E2] bg-white px-3 py-1.5 text-[12px] font-medium text-[#666666] transition-colors hover:border-[#056CB9] hover:text-[#056CB9]"
-            >
-              Facebook
-            </a>
-            <a
-              href="https://www.linkedin.com/"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Tripistry on LinkedIn"
-              className="rounded-[8px] border border-[#E8E7E2] bg-white px-3 py-1.5 text-[12px] font-medium text-[#666666] transition-colors hover:border-[#056CB9] hover:text-[#056CB9]"
-            >
-              LinkedIn
-            </a>
+          <div className="flex flex-wrap items-center gap-3">
+            {socialLinks.map((social) => (
+              <a
+                key={`${social.label}-${social.href}`}
+                href={social.href}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Tripistry on ${social.label}`}
+                className="rounded-[8px] border border-[#E8E7E2] bg-white px-3 py-1.5 text-[12px] font-medium text-[#666666] transition-colors hover:border-[#056CB9] hover:text-[#056CB9]"
+              >
+                {social.label}
+              </a>
+            ))}
           </div>
         </div>
       </div>

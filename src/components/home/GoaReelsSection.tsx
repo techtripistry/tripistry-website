@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -16,23 +16,34 @@ import {
   Pause,
   Play,
   Share2,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import type { GoaReel } from "@/data/reels";
+import type { SectionHeaderConfig } from "@/lib/cms";
 import { useTripistry } from "@/context/TripistryProvider";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 
-export function GoaReelsSection({ reels }: { reels: GoaReel[] }) {
+export function GoaReelsSection({
+  reels,
+  section,
+}: {
+  reels: GoaReel[];
+  section?: SectionHeaderConfig;
+}) {
   const { showToast } = useTripistry();
   const stripRef = useRef<HTMLDivElement | null>(null);
   const feedRef = useRef<HTMLDivElement | null>(null);
+  const videoRefs = useRef<Array<HTMLVideoElement | null>>([]);
 
   const [viewerOpen, setViewerOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [likedIds, setLikedIds] = useState<string[]>([]);
 
   function scrollStrip(direction: "left" | "right") {
@@ -51,15 +62,18 @@ export function GoaReelsSection({ reels }: { reels: GoaReel[] }) {
     setViewerOpen(true);
   }
 
-  function scrollToReelIndex(index: number) {
-    const clamped = Math.max(0, Math.min(reels.length - 1, index));
-    const feed = feedRef.current;
-    if (!feed) return;
-    const target = feed.children.item(clamped) as HTMLElement | null;
-    if (target) {
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }
+  const scrollToReelIndex = useCallback(
+    (index: number) => {
+      const clamped = Math.max(0, Math.min(reels.length - 1, index));
+      const feed = feedRef.current;
+      if (!feed) return;
+      const target = feed.children.item(clamped) as HTMLElement | null;
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    },
+    [reels.length]
+  );
 
   function toggleLike(id: string) {
     setLikedIds((prev) =>
@@ -111,7 +125,23 @@ export function GoaReelsSection({ reels }: { reels: GoaReel[] }) {
       document.body.style.overflow = "";
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [viewerOpen, activeIndex]);
+  }, [viewerOpen, activeIndex, scrollToReelIndex]);
+
+  useEffect(() => {
+    videoRefs.current.forEach((videoEl, idx) => {
+      if (!videoEl) return;
+      videoEl.muted = muted;
+      if (viewerOpen && idx === activeIndex && !paused) {
+        videoEl.play().catch(() => {
+          // Autoplay with audio may be blocked before user interaction; fallback muted
+          videoEl.muted = true;
+          videoEl.play().catch(() => undefined);
+        });
+      } else {
+        videoEl.pause();
+      }
+    });
+  }, [viewerOpen, activeIndex, paused, muted]);
 
   useEffect(() => {
     if (!viewerOpen) return;
@@ -137,6 +167,15 @@ export function GoaReelsSection({ reels }: { reels: GoaReel[] }) {
     return () => observer.disconnect();
   }, [viewerOpen]);
 
+  if (section?.enabled === false) return null;
+
+  const eyebrow = section?.eyebrow || "Tripistry Goa Shorts";
+  const title = section?.title || "Watch Goa in Motion";
+  const description =
+    section?.description ||
+    "Swipe through vertical Goa reels—from Mandovi yacht sunsets and Assagao pool villas to Grand Island reefs and Dudhsagar trails.";
+  const actionLabel = section?.actionLabel || "Open Shorts Feed";
+
   return (
     <section
       id="goa-reels"
@@ -149,17 +188,16 @@ export function GoaReelsSection({ reels }: { reels: GoaReel[] }) {
             <div className="max-w-2xl">
               <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#056CB9]">
                 <Clapperboard className="h-3.5 w-3.5" />
-                <span>Tripistry Goa Shorts</span>
+                <span>{eyebrow}</span>
               </div>
               <h2
                 id="goa-reels-heading"
                 className="mt-1.5 text-[28px] sm:text-[34px] font-bold leading-tight text-[#171717]"
               >
-                Watch Goa in Motion
+                {title}
               </h2>
               <p className="mt-2 text-[15px] text-[#666666] leading-relaxed">
-                Swipe through vertical Goa reels—from Mandovi yacht sunsets and
-                Assagao pool villas to Grand Island reefs and Dudhsagar trails.
+                {description}
               </p>
             </div>
 
@@ -188,7 +226,7 @@ export function GoaReelsSection({ reels }: { reels: GoaReel[] }) {
                 onClick={() => openViewerAt(0)}
               >
                 <Play className="h-4 w-4 fill-current" />
-                Open Shorts Feed
+                {actionLabel}
               </Button>
             </div>
           </div>
@@ -210,13 +248,25 @@ export function GoaReelsSection({ reels }: { reels: GoaReel[] }) {
                 onClick={() => openViewerAt(idx)}
                 className="group relative block w-[210px] sm:w-[232px] aspect-[9/16] overflow-hidden rounded-[16px] border border-[#E8E7E2] bg-[#171717] text-left shadow-[0_4px_16px_rgba(0,0,0,0.06)] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-[#056CB9] hover:shadow-[0_12px_30px_rgba(5,108,185,0.16)] cursor-pointer"
               >
-                <Image
-                  src={reel.image}
-                  alt={reel.title}
-                  fill
-                  sizes="(max-width: 640px) 210px, 232px"
-                  className="object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-                />
+                {reel.videoUrl ? (
+                  <video
+                    src={reel.videoUrl}
+                    poster={reel.image || undefined}
+                    muted
+                    playsInline
+                    loop
+                    preload="metadata"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                  />
+                ) : (
+                  <Image
+                    src={reel.image}
+                    alt={reel.title}
+                    fill
+                    sizes="(max-width: 640px) 210px, 232px"
+                    className="object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                  />
+                )}
                 <div
                   aria-hidden="true"
                   className="absolute inset-0 bg-gradient-to-t from-[#171717]/85 via-[#171717]/20 to-[#171717]/35"
@@ -313,16 +363,32 @@ export function GoaReelsSection({ reels }: { reels: GoaReel[] }) {
                   data-index={idx}
                   className="relative h-[100dvh] sm:h-[88dvh] w-full snap-start snap-always overflow-hidden bg-[#171717]"
                 >
-                  <Image
-                    src={reel.image}
-                    alt={reel.title}
-                    fill
-                    sizes="(max-width: 640px) 100vw, 420px"
-                    className={cn(
-                      "object-cover",
-                      isCurrent && !paused && "animate-reel-ken-burns"
-                    )}
-                  />
+                  {reel.videoUrl ? (
+                    <video
+                      ref={(el) => {
+                        videoRefs.current[idx] = el;
+                      }}
+                      src={reel.videoUrl}
+                      poster={reel.image || undefined}
+                      playsInline
+                      loop
+                      muted={muted}
+                      preload="metadata"
+                      onClick={() => setPaused((p) => !p)}
+                      className="h-full w-full object-cover cursor-pointer"
+                    />
+                  ) : (
+                    <Image
+                      src={reel.image}
+                      alt={reel.title}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 420px"
+                      className={cn(
+                        "object-cover",
+                        isCurrent && !paused && "animate-reel-ken-burns"
+                      )}
+                    />
+                  )}
                   <div
                     aria-hidden="true"
                     className="absolute inset-0 bg-gradient-to-t from-[#171717]/90 via-transparent to-[#171717]/50"
@@ -348,18 +414,34 @@ export function GoaReelsSection({ reels }: { reels: GoaReel[] }) {
 
                     <div className="flex items-center justify-between pr-11 sm:pr-0">
                       <Badge tone="sand">{reel.category}</Badge>
-                      <button
-                        type="button"
-                        onClick={() => setPaused((p) => !p)}
-                        aria-label={paused ? "Play reel" : "Pause reel"}
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-[#171717]/60 text-white hover:bg-[#056CB9] cursor-pointer"
-                      >
-                        {paused ? (
-                          <Play className="h-3.5 w-3.5 fill-current" />
-                        ) : (
-                          <Pause className="h-3.5 w-3.5" />
+                      <div className="flex items-center gap-1.5">
+                        {reel.videoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setMuted((m) => !m)}
+                            aria-label={muted ? "Unmute video" : "Mute video"}
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#171717]/60 text-white hover:bg-[#056CB9] cursor-pointer"
+                          >
+                            {muted ? (
+                              <VolumeX className="h-3.5 w-3.5" />
+                            ) : (
+                              <Volume2 className="h-3.5 w-3.5" />
+                            )}
+                          </button>
                         )}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setPaused((p) => !p)}
+                          aria-label={paused ? "Play reel" : "Pause reel"}
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-[#171717]/60 text-white hover:bg-[#056CB9] cursor-pointer"
+                        >
+                          {paused ? (
+                            <Play className="h-3.5 w-3.5 fill-current" />
+                          ) : (
+                            <Pause className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </div>
 

@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import nextEnv from "@next/env";
 import { getPayload } from "payload";
-import configPromise from "../../payload.config";
 import {
   BLOG_POSTS,
   CONTACT_INFO,
@@ -40,6 +40,9 @@ function mimeFromExt(filePath: string): string {
 }
 
 async function seed() {
+  const { loadEnvConfig } = nextEnv;
+  loadEnvConfig(process.cwd());
+  const { default: configPromise } = await import("../../payload.config");
   const payload = await getPayload({ config: configPromise });
   const mediaCache = new Map<string, string>();
   const regionMap = new Map<string, string>();
@@ -418,12 +421,26 @@ async function seed() {
   // 10. Globals
   const logoId = await ensureMedia("/images/logo.png", "Tripistry Private Limited");
   const heroId = await ensureMedia("/images/hero-goa.jpg", "Luxury Goa Coastal Retreat");
+  const yachtSunsetId = await ensureMedia(
+    "/images/yacht-sunset-goa.jpg",
+    "Private sunset yacht charter off Goa coastline"
+  );
+
+  const existingSiteSettings = (await payload.findGlobal({
+    slug: "site-settings",
+    depth: 0,
+    overrideAccess: true,
+  })) as {
+    company?: string;
+    tagline?: string;
+    socialLinks?: Array<{ label: string; href: string }>;
+  };
 
   await payload.updateGlobal({
     slug: "site-settings",
     data: {
-      company: CONTACT_INFO.company,
-      tagline: CONTACT_INFO.tagline,
+      company: existingSiteSettings?.company || CONTACT_INFO.company,
+      tagline: existingSiteSettings?.tagline || CONTACT_INFO.tagline,
       logo: logoId,
       address: CONTACT_INFO.address,
       phone: CONTACT_INFO.phone,
@@ -431,6 +448,14 @@ async function seed() {
       supportEmail: CONTACT_INFO.supportEmail,
       hours: CONTACT_INFO.hours,
       defaultOgImage: heroId,
+      socialLinks:
+        existingSiteSettings?.socialLinks && existingSiteSettings.socialLinks.length > 0
+          ? existingSiteSettings.socialLinks
+          : [
+              { label: "Instagram", href: "https://www.instagram.com/" },
+              { label: "Facebook", href: "https://www.facebook.com/" },
+              { label: "LinkedIn", href: "https://www.linkedin.com/" },
+            ],
     },
     overrideAccess: true,
   });
@@ -451,9 +476,22 @@ async function seed() {
     overrideAccess: true,
   });
 
+  const existingFooter = (await payload.findGlobal({
+    slug: "footer-navigation",
+    depth: 0,
+    overrideAccess: true,
+  })) as {
+    exploreHeading?: string;
+    blogHeading?: string;
+    companyHeading?: string;
+  };
+
   await payload.updateGlobal({
     slug: "footer-navigation",
     data: {
+      exploreHeading: existingFooter?.exploreHeading || "Explore Goa",
+      blogHeading: existingFooter?.blogHeading || "Travel Journal",
+      companyHeading: existingFooter?.companyHeading || "Company & Support",
       explore: FOOTER_LINKS.explore,
       blog: FOOTER_LINKS.blog,
       company: FOOTER_LINKS.company,
@@ -482,21 +520,119 @@ async function seed() {
     }))
   );
 
+  const existingHp = (await payload.findGlobal({
+    slug: "homepage-config",
+    depth: 0,
+    overrideAccess: true,
+  })) as {
+    heroTitle?: string;
+    heroSubtitle?: string;
+    howItWorksSteps?: Array<unknown>;
+  };
+
   await payload.updateGlobal({
     slug: "homepage-config",
     data: {
-      heroTitle: "Curated Goa Villas, Experiences & Yachts",
+      heroTitle:
+        existingHp?.heroTitle || "Curated Goa Stays, Yachts & Local Experiences",
       heroSubtitle:
-        "Handpicked private-pool villas, Grand Island scuba adventures, cliffside sundowners, self-drive rides, and authentic Goan hospitality.",
+        existingHp?.heroSubtitle ||
+        "Handpicked private-pool villas, Grand Island scuba adventures, cliffside sundowners, self-drive rides, and authentic Goan hospitality—all in one trusted marketplace.",
       heroImage: heroId,
       experienceCategories,
       curatedCollections,
+      howItWorksSteps:
+        existingHp?.howItWorksSteps && existingHp.howItWorksSteps.length > 0
+          ? undefined
+          : [
+              {
+                step: "01",
+                iconName: "Compass",
+                title: "Discover Verified Goa Listings",
+                body: "Filter handpicked North & South Goa villas, yachts, water sports, dining tables, and rentals checked in person by our Anjuna team.",
+              },
+              {
+                step: "02",
+                iconName: "KeyRound",
+                title: "Bundle Into One Unified Cart",
+                body: "Combine your villa dates, airport cab, scuba slots, and artisanal gifts in a single itinerary checkout with clear INR pricing.",
+              },
+              {
+                step: "03",
+                iconName: "ShieldCheck",
+                title: "Arrive With Local Concierge Support",
+                body: "Connect directly with verified Goa hosts and our local helpline (+91 92724-90578) from airport pickup to check-out.",
+              },
+            ],
+      discoveryCta: {
+        image: yachtSunsetId,
+      },
     },
     overrideAccess: true,
   });
 
-  // 11. Standard & Legal Pages
+  // 11. Standard, Catalog & Legal Pages
   const defaultPages = [
+    {
+      slug: "stays",
+      title: "Luxury Villas, Heritage Homes & Coastal Retreats",
+      heroEyebrow: "Handpicked Goa Stays",
+      heroSubtitle:
+        "Every property is vetted in person by our Anjuna team for pool maintenance, backup power, Wi-Fi speed, and warm local care.",
+      template: "standard" as const,
+      lastUpdatedLabel: "Stays Catalog",
+      body: "Browse verified villas, boutique hotels, and Portuguese heritage homes across North and South Goa.",
+    },
+    {
+      slug: "experiences",
+      title: "Goa Adventures, Nightlife, Tours & Hidden Gems",
+      heroEyebrow: "Services & Experiences",
+      heroSubtitle:
+        "Curated by Goa locals—from reef scuba dives and waterfall safaris to cliffside tasting tables and Panjim Latin Quarter walks.",
+      template: "standard" as const,
+      lastUpdatedLabel: "Experiences Catalog",
+      body: "Book curated Goa water sports, multi-day packages, dining tables, and guided heritage walks.",
+    },
+    {
+      slug: "rentals",
+      title: "Goa Bike, Car & Private Yacht Rentals",
+      heroEyebrow: "Vehicles, Cabs & Yachts",
+      heroSubtitle:
+        "Verified yellow-board tourist rentals delivered straight to your villa, flight-tracked GOX/GOI airport cabs, and licensed sunset yacht charters.",
+      template: "standard" as const,
+      lastUpdatedLabel: "Rentals & Yachts Catalog",
+      body: "Explore Goa scooters, self-drive SUVs, airport transfers, and private luxury yacht charters.",
+    },
+    {
+      slug: "store",
+      title: "Goan Artisanal Craft, Wellness & Gourmet Keepsakes",
+      heroEyebrow: "Tripistry Store",
+      heroSubtitle:
+        "Curated small-batch products from Ponda spice estates, Fontainhas ceramic studios, and Aldona weavers—delivered to your villa or home.",
+      template: "standard" as const,
+      lastUpdatedLabel: "Tripistry Store",
+      body: "Shop curated Goan souvenirs, spices, wellness oils, and coastal decor.",
+    },
+    {
+      slug: "hosts",
+      title: "Meet Our Verified Goa Hosts",
+      heroEyebrow: "Tripistry Community",
+      heroSubtitle:
+        "Every Tripistry host is locally vetted in Goa—bringing trusted hospitality, certified marine safety, and insider neighborhood knowledge.",
+      template: "standard" as const,
+      lastUpdatedLabel: "Verified Hosts",
+      body: "Connect directly with Tripistry's verified Goa villa curators, yacht skippers, and tour leaders.",
+    },
+    {
+      slug: "blog",
+      title: "Goa Travel Guides, Itineraries & Yacht Stories",
+      heroEyebrow: "Tripistry Journal",
+      heroSubtitle:
+        "Insider tips across Activities, Itineraries, Yachts, and Stays—written by our Anjuna & Panjim community.",
+      template: "standard" as const,
+      lastUpdatedLabel: "Goa Journal",
+      body: "Read curated travel stories, neighborhood guides, and multi-day Goa itineraries.",
+    },
     {
       slug: "about",
       title: "Goa Travel Designed From the Inside Out",
@@ -554,6 +690,8 @@ async function seed() {
       data: {
         slug: pg.slug,
         title: pg.title,
+        heroEyebrow: pg.heroEyebrow,
+        heroSubtitle: pg.heroSubtitle,
         template: pg.template,
         lastUpdatedLabel: pg.lastUpdatedLabel,
         content: {

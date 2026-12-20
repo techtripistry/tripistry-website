@@ -33,9 +33,18 @@ export default async function HomePage() {
 
   return (
     <>
-      <HeroSearch />
-      <ExploreGoaExperiences items={exploreItems} />
-      <GoaReelsSection reels={reels} />
+      <HeroSearch
+        heroBadge={highlights.heroBadge}
+        heroTitle={highlights.heroTitle}
+        heroSubtitle={highlights.heroSubtitle}
+        reelsButtonLabel={highlights.reelsButtonLabel}
+        heroImage={highlights.heroImage}
+      />
+      <ExploreGoaExperiences
+        items={exploreItems}
+        section={highlights.exploreSection}
+      />
+      <GoaReelsSection reels={reels} section={highlights.reelsSection} />
       <HomeSections
         stays={stays}
         experiences={experiences}
@@ -43,6 +52,17 @@ export default async function HomePage() {
         posts={posts}
         experienceCategories={highlights.experienceCategories}
         curatedCollections={highlights.curatedCollections}
+        categoriesSection={highlights.categoriesSection}
+        collectionsSection={highlights.collectionsSection}
+        staysSection={highlights.staysSection}
+        experiencesSection={highlights.experiencesSection}
+        packagesSection={highlights.packagesSection}
+        howItWorksSection={highlights.howItWorksSection}
+        howItWorksSteps={highlights.howItWorksSteps}
+        hostsSection={highlights.hostsSection}
+        blogSection={highlights.blogSection}
+        discoveryCta={highlights.discoveryCta}
+        hostCta={highlights.hostCta}
       />
     </>
   );

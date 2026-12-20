@@ -11,6 +11,10 @@ const hooks = createRevalidateHooks({
 
 export const ExploreCategories: CollectionConfig = {
   slug: "explore-categories",
+  labels: {
+    singular: "Explore Goa Card",
+    plural: "Explore Goa Cards (18 Grid)",
+  },
   admin: {
     useAsTitle: "title",
     group: "Editorial",

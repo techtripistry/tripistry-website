@@ -16,6 +16,10 @@ const hooks = createRevalidateHooks({
 
 export const Reels: CollectionConfig = {
   slug: "reels",
+  labels: {
+    singular: "Goa Reel / Short",
+    plural: "Goa Reels / Shorts",
+  },
   admin: {
     useAsTitle: "title",
     group: "Editorial",
@@ -51,13 +55,31 @@ export const Reels: CollectionConfig = {
       ],
     },
     { name: "caption", type: "textarea", required: true },
-    { name: "image", type: "upload", relationTo: "media", required: true },
+    {
+      name: "video",
+      type: "upload",
+      relationTo: "reel-videos",
+      label: "Reel Video Upload (MP4 / WebM / MOV)",
+      admin: {
+        description: "Upload a vertical video directly for this reel.",
+      },
+    },
     {
       name: "videoUrl",
       type: "text",
-      label: "Optional CDN Video URL (MP4/HLS)",
+      label: "Optional External CDN Video URL (MP4/HLS)",
       validate: (val: unknown) =>
         !val || isSafeHref(typeof val === "string" ? val : null),
+    },
+    {
+      name: "image",
+      type: "upload",
+      relationTo: "media",
+      label: "Optional Poster / Fallback Thumbnail",
+      admin: {
+        position: "sidebar",
+        description: "Optional cover frame shown before video loads.",
+      },
     },
     {
       type: "row",

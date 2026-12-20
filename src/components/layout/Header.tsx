@@ -26,7 +26,15 @@ function getScrolledSnapshot() {
   return window.scrollY > 12;
 }
 
-export function Header({ navItems }: { navItems: NavItem[] }) {
+export function Header({
+  navItems,
+  logoUrl = "/images/logo.png",
+  companyName = "Tripistry Private Limited",
+}: {
+  navItems: NavItem[];
+  logoUrl?: string;
+  companyName?: string;
+}) {
   const pathname = usePathname();
   const { cartCount, favorites, user, hydrated } = useTripistry();
   const scrolled = useSyncExternalStore(
@@ -107,8 +115,8 @@ export function Header({ navItems }: { navItems: NavItem[] }) {
           aria-label="Tripistry Goa Home"
         >
           <Image
-            src="/images/logo.png"
-            alt="Tripistry Private Limited"
+            src={logoUrl}
+            alt={companyName}
             width={160}
             height={50}
             priority

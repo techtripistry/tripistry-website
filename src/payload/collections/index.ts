@@ -1,5 +1,6 @@
 export { CmsUsers } from "./cmsUsers";
 export { Media } from "./media";
+export { ReelVideos } from "./reelVideos";
 export { Regions } from "./regions";
 export { Redirects } from "./redirects";
 export { Hosts } from "./hosts";

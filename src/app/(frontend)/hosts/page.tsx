@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getPublishedHosts } from "@/lib/cms";
+import { getPageBySlug, getPublishedHosts } from "@/lib/cms";
 import { HostCard } from "@/components/listings/Cards";
 import { buttonStyles } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
@@ -12,7 +12,10 @@ export const metadata: Metadata = {
 };
 
 export default async function HostsPage() {
-  const hosts = await getPublishedHosts();
+  const [hosts, page] = await Promise.all([
+    getPublishedHosts(),
+    getPageBySlug("hosts"),
+  ]);
 
   return (
     <section className="py-12 md:py-16">
@@ -20,15 +23,14 @@ export default async function HostsPage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-10">
           <div className="max-w-2xl">
             <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#056CB9]">
-              Tripistry Community
+              {page?.heroEyebrow || "Tripistry Community"}
             </span>
             <h1 className="mt-1.5 text-[32px] sm:text-[40px] font-bold tracking-tight text-[#171717]">
-              Meet Our Verified Goa Hosts
+              {page?.title || "Meet Our Verified Goa Hosts"}
             </h1>
             <p className="mt-2.5 text-[15px] text-[#666666] leading-relaxed">
-              Every Tripistry host is locally vetted in Goa—bringing trusted
-              hospitality, certified marine safety, and insider neighborhood
-              knowledge.
+              {page?.heroSubtitle ||
+                "Every Tripistry host is locally vetted in Goa—bringing trusted hospitality, certified marine safety, and insider neighborhood knowledge."}
             </p>
           </div>
 

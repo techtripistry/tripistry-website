@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     'cms-users': CmsUser;
     media: Media;
+    'reel-videos': ReelVideo;
     regions: Region;
     hosts: Host;
     stays: Stay;
@@ -89,6 +90,7 @@ export interface Config {
   collectionsSelect: {
     'cms-users': CmsUsersSelect<false> | CmsUsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'reel-videos': ReelVideosSelect<false> | ReelVideosSelect<true>;
     regions: RegionsSelect<false> | RegionsSelect<true>;
     hosts: HostsSelect<false> | HostsSelect<true>;
     stays: StaysSelect<false> | StaysSelect<true>;
@@ -231,6 +233,30 @@ export interface Media {
       filename?: string | null;
     };
   };
+}
+/**
+ * Short vertical MP4 / WebM / MOV videos for the Goa Reels section.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reel-videos".
+ */
+export interface ReelVideo {
+  id: string;
+  /**
+   * Short descriptive label for this reel video.
+   */
+  title: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -522,6 +548,10 @@ export interface Rental {
         id?: string | null;
       }[]
     | null;
+  geo?: {
+    lat?: number | null;
+    lng?: number | null;
+  };
   /**
    * Display fallback only. Live verified ratings belong in the future application DB.
    */
@@ -679,8 +709,15 @@ export interface Reel {
   views?: string | null;
   likes?: number | null;
   caption: string;
-  image: string | Media;
+  /**
+   * Upload a vertical video directly for this reel.
+   */
+  video?: (string | null) | ReelVideo;
   videoUrl?: string | null;
+  /**
+   * Optional cover frame shown before video loads.
+   */
+  image?: (string | null) | Media;
   ctaLabel: string;
   ctaHref: string;
   sortOrder?: number | null;
@@ -721,6 +758,7 @@ export interface Page {
    */
   slug: string;
   template?: ('standard' | 'legal') | null;
+  heroEyebrow?: string | null;
   heroSubtitle?: string | null;
   lastUpdatedLabel?: string | null;
   content: {
@@ -800,6 +838,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: string | Media;
+      } | null)
+    | ({
+        relationTo: 'reel-videos';
+        value: string | ReelVideo;
       } | null)
     | ({
         relationTo: 'regions';
@@ -965,6 +1007,24 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reel-videos_select".
+ */
+export interface ReelVideosSelect<T extends boolean = true> {
+  title?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1207,6 +1267,12 @@ export interface RentalsSelect<T extends boolean = true> {
         value?: T;
         id?: T;
       };
+  geo?:
+    | T
+    | {
+        lat?: T;
+        lng?: T;
+      };
   editorialMetrics?:
     | T
     | {
@@ -1321,8 +1387,9 @@ export interface ReelsSelect<T extends boolean = true> {
   views?: T;
   likes?: T;
   caption?: T;
-  image?: T;
+  video?: T;
   videoUrl?: T;
+  image?: T;
   ctaLabel?: T;
   ctaHref?: T;
   sortOrder?: T;
@@ -1355,6 +1422,7 @@ export interface PagesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   template?: T;
+  heroEyebrow?: T;
   heroSubtitle?: T;
   lastUpdatedLabel?: T;
   content?: T;
@@ -1437,6 +1505,13 @@ export interface SiteSetting {
   supportEmail?: string | null;
   hours?: string | null;
   defaultOgImage?: (string | null) | Media;
+  socialLinks?:
+    | {
+        label: string;
+        href: string;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1470,6 +1545,9 @@ export interface HeaderNavigation {
  */
 export interface FooterNavigation {
   id: string;
+  exploreHeading?: string | null;
+  blogHeading?: string | null;
+  companyHeading?: string | null;
   explore?:
     | {
         label: string;
@@ -1495,14 +1573,51 @@ export interface FooterNavigation {
   createdAt?: string | null;
 }
 /**
+ * Manage and rename every homepage section top-to-bottom. Each tab corresponds directly to a section on the live homepage.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "homepage-config".
  */
 export interface HomepageConfig {
   id: string;
+  heroBadge?: string | null;
   heroTitle?: string | null;
   heroSubtitle?: string | null;
+  reelsButtonLabel?: string | null;
   heroImage?: (string | null) | Media;
+  exploreSection: {
+    enabled?: boolean | null;
+    eyebrow?: string | null;
+    /**
+     * Displayed as the main heading for this website section.
+     */
+    title: string;
+    description?: string | null;
+    actionLabel?: string | null;
+    actionHref?: string | null;
+  };
+  reelsSection: {
+    enabled?: boolean | null;
+    eyebrow?: string | null;
+    /**
+     * Displayed as the main heading for this website section.
+     */
+    title: string;
+    description?: string | null;
+    actionLabel?: string | null;
+    actionHref?: string | null;
+  };
+  categoriesSection: {
+    enabled?: boolean | null;
+    eyebrow?: string | null;
+    /**
+     * Displayed as the main heading for this website section.
+     */
+    title: string;
+    description?: string | null;
+    actionLabel?: string | null;
+    actionHref?: string | null;
+  };
   experienceCategories?:
     | {
         title: string;
@@ -1513,6 +1628,15 @@ export interface HomepageConfig {
         id?: string | null;
       }[]
     | null;
+  collectionsSection: {
+    enabled?: boolean | null;
+    eyebrow?: string | null;
+    /**
+     * Displayed as the main heading for this website section.
+     */
+    title: string;
+    description?: string | null;
+  };
   curatedCollections?:
     | {
         title: string;
@@ -1524,6 +1648,101 @@ export interface HomepageConfig {
         id?: string | null;
       }[]
     | null;
+  staysSection: {
+    enabled?: boolean | null;
+    eyebrow?: string | null;
+    /**
+     * Displayed as the main heading for this website section.
+     */
+    title: string;
+    description?: string | null;
+    actionLabel?: string | null;
+    actionHref?: string | null;
+  };
+  experiencesSection: {
+    enabled?: boolean | null;
+    eyebrow?: string | null;
+    /**
+     * Displayed as the main heading for this website section.
+     */
+    title: string;
+    description?: string | null;
+    actionLabel?: string | null;
+    actionHref?: string | null;
+  };
+  packagesSection: {
+    enabled?: boolean | null;
+    eyebrow?: string | null;
+    /**
+     * Displayed as the main heading for this website section.
+     */
+    title: string;
+    description?: string | null;
+    actionLabel?: string | null;
+    actionHref?: string | null;
+  };
+  howItWorksSection: {
+    enabled?: boolean | null;
+    eyebrow?: string | null;
+    /**
+     * Displayed as the main heading for this website section.
+     */
+    title: string;
+    description?: string | null;
+  };
+  howItWorksSteps?:
+    | {
+        step: string;
+        iconName?: ('Compass' | 'KeyRound' | 'ShieldCheck') | null;
+        title: string;
+        body: string;
+        id?: string | null;
+      }[]
+    | null;
+  hostsSection: {
+    enabled?: boolean | null;
+    eyebrow?: string | null;
+    /**
+     * Displayed as the main heading for this website section.
+     */
+    title: string;
+    description?: string | null;
+    actionLabel?: string | null;
+    actionHref?: string | null;
+  };
+  blogSection: {
+    enabled?: boolean | null;
+    eyebrow?: string | null;
+    /**
+     * Displayed as the main heading for this website section.
+     */
+    title: string;
+    description?: string | null;
+    actionLabel?: string | null;
+    actionHref?: string | null;
+  };
+  discoveryCta: {
+    enabled?: boolean | null;
+    badge?: string | null;
+    title: string;
+    description?: string | null;
+    primaryLabel?: string | null;
+    primaryHref?: string | null;
+    secondaryLabel?: string | null;
+    secondaryHref?: string | null;
+    image?: (string | null) | Media;
+  };
+  hostCta: {
+    enabled?: boolean | null;
+    eyebrow?: string | null;
+    /**
+     * Displayed as the main heading for this website section.
+     */
+    title: string;
+    description?: string | null;
+    actionLabel?: string | null;
+    actionHref?: string | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1541,6 +1760,13 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   supportEmail?: T;
   hours?: T;
   defaultOgImage?: T;
+  socialLinks?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -1574,6 +1800,9 @@ export interface HeaderNavigationSelect<T extends boolean = true> {
  * via the `definition` "footer-navigation_select".
  */
 export interface FooterNavigationSelect<T extends boolean = true> {
+  exploreHeading?: T;
+  blogHeading?: T;
+  companyHeading?: T;
   explore?:
     | T
     | {
@@ -1604,9 +1833,41 @@ export interface FooterNavigationSelect<T extends boolean = true> {
  * via the `definition` "homepage-config_select".
  */
 export interface HomepageConfigSelect<T extends boolean = true> {
+  heroBadge?: T;
   heroTitle?: T;
   heroSubtitle?: T;
+  reelsButtonLabel?: T;
   heroImage?: T;
+  exploreSection?:
+    | T
+    | {
+        enabled?: T;
+        eyebrow?: T;
+        title?: T;
+        description?: T;
+        actionLabel?: T;
+        actionHref?: T;
+      };
+  reelsSection?:
+    | T
+    | {
+        enabled?: T;
+        eyebrow?: T;
+        title?: T;
+        description?: T;
+        actionLabel?: T;
+        actionHref?: T;
+      };
+  categoriesSection?:
+    | T
+    | {
+        enabled?: T;
+        eyebrow?: T;
+        title?: T;
+        description?: T;
+        actionLabel?: T;
+        actionHref?: T;
+      };
   experienceCategories?:
     | T
     | {
@@ -1616,6 +1877,14 @@ export interface HomepageConfigSelect<T extends boolean = true> {
         countLabel?: T;
         image?: T;
         id?: T;
+      };
+  collectionsSection?:
+    | T
+    | {
+        enabled?: T;
+        eyebrow?: T;
+        title?: T;
+        description?: T;
       };
   curatedCollections?:
     | T
@@ -1627,6 +1896,96 @@ export interface HomepageConfigSelect<T extends boolean = true> {
         tag?: T;
         image?: T;
         id?: T;
+      };
+  staysSection?:
+    | T
+    | {
+        enabled?: T;
+        eyebrow?: T;
+        title?: T;
+        description?: T;
+        actionLabel?: T;
+        actionHref?: T;
+      };
+  experiencesSection?:
+    | T
+    | {
+        enabled?: T;
+        eyebrow?: T;
+        title?: T;
+        description?: T;
+        actionLabel?: T;
+        actionHref?: T;
+      };
+  packagesSection?:
+    | T
+    | {
+        enabled?: T;
+        eyebrow?: T;
+        title?: T;
+        description?: T;
+        actionLabel?: T;
+        actionHref?: T;
+      };
+  howItWorksSection?:
+    | T
+    | {
+        enabled?: T;
+        eyebrow?: T;
+        title?: T;
+        description?: T;
+      };
+  howItWorksSteps?:
+    | T
+    | {
+        step?: T;
+        iconName?: T;
+        title?: T;
+        body?: T;
+        id?: T;
+      };
+  hostsSection?:
+    | T
+    | {
+        enabled?: T;
+        eyebrow?: T;
+        title?: T;
+        description?: T;
+        actionLabel?: T;
+        actionHref?: T;
+      };
+  blogSection?:
+    | T
+    | {
+        enabled?: T;
+        eyebrow?: T;
+        title?: T;
+        description?: T;
+        actionLabel?: T;
+        actionHref?: T;
+      };
+  discoveryCta?:
+    | T
+    | {
+        enabled?: T;
+        badge?: T;
+        title?: T;
+        description?: T;
+        primaryLabel?: T;
+        primaryHref?: T;
+        secondaryLabel?: T;
+        secondaryHref?: T;
+        image?: T;
+      };
+  hostCta?:
+    | T
+    | {
+        enabled?: T;
+        eyebrow?: T;
+        title?: T;
+        description?: T;
+        actionLabel?: T;
+        actionHref?: T;
       };
   updatedAt?: T;
   createdAt?: T;

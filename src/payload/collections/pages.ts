@@ -10,6 +10,10 @@ const hooks = createRevalidateHooks({
 
 export const Pages: CollectionConfig = {
   slug: "pages",
+  labels: {
+    singular: "Website & Legal Page",
+    plural: "Website & Legal Pages",
+  },
   admin: {
     useAsTitle: "title",
     group: "Editorial",
@@ -39,6 +43,7 @@ export const Pages: CollectionConfig = {
       ],
       admin: { position: "sidebar" },
     },
+    { name: "heroEyebrow", type: "text" },
     { name: "heroSubtitle", type: "textarea" },
     { name: "lastUpdatedLabel", type: "text" },
     { name: "content", type: "richText", required: true },
