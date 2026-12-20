@@ -242,6 +242,17 @@ export function Header({
         {/* Right Utility Actions */}
         <div className="flex items-center gap-2 shrink-0">
           <Link
+            href="/become-a-host"
+            className={buttonStyles({
+              variant: "primary",
+              size: "sm",
+              className: "hidden md:inline-flex h-10 px-3.5",
+            })}
+          >
+            Become a Host
+          </Link>
+
+          <Link
             href="/account/?tab=favorites"
             aria-label="Saved favorites"
             className="relative hidden sm:inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[#E8E7E2] bg-white text-[#171717] transition-colors duration-150 hover:border-[#056CB9]/40 hover:bg-[#EAF4FB]/50 hover:text-[#056CB9]"
@@ -443,7 +454,7 @@ export function Header({
                   fullWidth: true,
                 })}
               >
-                Become a Goa Host
+                Become a Host
               </Link>
             </div>
           </aside>

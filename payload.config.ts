@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildConfig } from "payload";
 import { postgresAdapter } from "@payloadcms/db-postgres";
+import { nodemailerAdapter } from "@payloadcms/email-nodemailer";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { s3Storage } from "@payloadcms/storage-s3";
 import sharp from "sharp";
@@ -34,6 +35,9 @@ const dirname = path.dirname(filename);
 const s3Enabled = process.env.S3_ENABLED === "true";
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 const previewSecret = process.env.PREVIEW_SECRET || "dev-preview-secret";
+const smtpConfigured = Boolean(
+  process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
+);
 
 function buildPreviewUrl(prefix: string, doc: Record<string, unknown>) {
   const slug = typeof doc?.slug === "string" ? doc.slug : "";
@@ -94,6 +98,26 @@ export default buildConfig({
   ],
   globals: [SiteSettings, HeaderNavigation, FooterNavigation, HomepageConfig],
   editor: lexicalEditor(),
+  ...(smtpConfigured
+    ? {
+        email: nodemailerAdapter({
+          defaultFromAddress:
+            process.env.SMTP_FROM_EMAIL ||
+            process.env.SMTP_USER ||
+            "noreply@tripistry.in",
+          defaultFromName: process.env.SMTP_FROM_NAME || "Tripistry",
+          transportOptions: {
+            host: process.env.SMTP_HOST || "smtp.gmail.com",
+            port: Number(process.env.SMTP_PORT || 465),
+            secure: process.env.SMTP_SECURE !== "false",
+            auth: {
+              user: process.env.SMTP_USER,
+              pass: process.env.SMTP_PASS,
+            },
+          },
+        }),
+      }
+    : {}),
   secret: process.env.PAYLOAD_SECRET || "dev-only-secret-change-in-production",
   typescript: {
     outputFile: path.resolve(dirname, "payload-types.ts"),

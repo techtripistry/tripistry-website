@@ -70,6 +70,16 @@ export default function LoginPage() {
               Create a demo account
             </Link>
           </p>
+
+          <p className="text-center text-[12px] text-[#666666]">
+            <Link href="/privacy-policy" className="hover:text-[#056CB9] hover:underline">
+              Privacy Policy
+            </Link>
+            {" · "}
+            <Link href="/terms" className="hover:text-[#056CB9] hover:underline">
+              Terms &amp; Conditions
+            </Link>
+          </p>
         </div>
       </div>
     </section>

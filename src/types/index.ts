@@ -218,6 +218,8 @@ export interface HostApplication {
   fullName: string;
   email: string;
   phone: string;
+  profileImage?: string;
+  acceptedPolicies?: boolean;
   offeringCategories: string[];
   location: string;
   lat?: number;

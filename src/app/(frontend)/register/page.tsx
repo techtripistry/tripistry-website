@@ -15,13 +15,27 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("Bengaluru");
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    setError(null);
+    const digits = phone.replace(/\D/g, "");
+    if (!email.trim() || digits.length < 10) {
+      setError("Both a valid email address and mobile number are required.");
+      return;
+    }
+    if (!acceptedPolicies) {
+      setError(
+        "Please accept the Terms & Conditions and Privacy Policy to continue."
+      );
+      return;
+    }
     signInDemo({
       name: name.trim() || "Goa Traveler",
-      email: email.trim() || "traveler@tripistry.in",
-      phone: phone.trim() || "+91 98220 00000",
+      email: email.trim(),
+      phone: phone.trim(),
       city: city.trim() || "India",
     });
     router.push("/account");
@@ -50,14 +64,14 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
-              label="Full Name"
+              label="Full Name *"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Meera Kulkarni"
               required
             />
             <Input
-              label="Email Address"
+              label="Email Address *"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -65,7 +79,7 @@ export default function RegisterPage() {
               required
             />
             <Input
-              label="Phone Number"
+              label="Mobile Number *"
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
@@ -77,6 +91,42 @@ export default function RegisterPage() {
               value={city}
               onChange={(e) => setCity(e.target.value)}
             />
+
+            <label className="flex items-start gap-2.5 text-[12px] text-[#666666] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={acceptedPolicies}
+                onChange={(e) => setAcceptedPolicies(e.target.checked)}
+                required
+                className="mt-0.5 h-4 w-4 rounded border-[#E8E7E2] text-[#056CB9] accent-[#056CB9]"
+              />
+              <span className="leading-relaxed">
+                I agree to Tripistry&apos;s{" "}
+                <Link
+                  href="/terms"
+                  target="_blank"
+                  className="font-semibold text-[#056CB9] hover:underline"
+                >
+                  Terms &amp; Conditions
+                </Link>{" "}
+                and{" "}
+                <Link
+                  href="/privacy-policy"
+                  target="_blank"
+                  className="font-semibold text-[#056CB9] hover:underline"
+                >
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
+
+            {error && (
+              <p role="alert" className="text-[12px] font-medium text-[#D64545]">
+                {error}
+              </p>
+            )}
+
             <Button type="submit" variant="primary" size="lg" fullWidth>
               Create Account (Demo)
             </Button>
