@@ -2,22 +2,22 @@
 
 import { useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BLOG_POSTS } from "@/data";
+import type { BlogPost } from "@/types";
 import { BlogCard } from "@/components/listings/Cards";
 import { Reveal } from "@/components/ui/Reveal";
 
 const BLOG_CATEGORIES = ["All", "Itinerary", "Yacht", "Activities", "Stays"];
 
-export function BlogCatalog() {
+export function BlogCatalog({ posts }: { posts: BlogPost[] }) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
   const category = searchParams.get("category") || "All";
 
   const filtered = useMemo(() => {
-    if (category === "All") return BLOG_POSTS;
-    return BLOG_POSTS.filter((post) => post.category === category);
-  }, [category]);
+    if (category === "All") return posts;
+    return posts.filter((post) => post.category === category);
+  }, [category, posts]);
 
   function selectCategory(cat: string) {
     const next = new URLSearchParams(searchParams.toString());

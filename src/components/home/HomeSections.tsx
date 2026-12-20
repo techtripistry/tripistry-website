@@ -1,14 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Compass, KeyRound, ShieldCheck } from "lucide-react";
-import {
-  BLOG_POSTS,
-  CURATED_COLLECTIONS,
-  EXPERIENCE_CATEGORIES,
-  EXPERIENCES,
-  HOSTS,
-  STAYS,
-} from "@/data";
+import type { BlogPost, Experience, Host, Stay } from "@/types";
 import {
   BlogCard,
   ExperienceCard,
@@ -56,10 +49,39 @@ function SectionHeader({
   );
 }
 
-export function HomeSections() {
-  const featuredStays = STAYS.filter((s) => s.featured).slice(0, 3);
-  const featuredExperiences = EXPERIENCES.filter((e) => e.featured).slice(0, 4);
-  const goaPackages = EXPERIENCES.filter(
+export interface HomeSectionsProps {
+  stays: Stay[];
+  experiences: Experience[];
+  hosts: Host[];
+  posts: BlogPost[];
+  experienceCategories: Array<{
+    title: string;
+    subtitle: string;
+    href: string;
+    image: string;
+    countLabel: string;
+  }>;
+  curatedCollections: Array<{
+    title: string;
+    description: string;
+    cta: string;
+    href: string;
+    image: string;
+    tag: string;
+  }>;
+}
+
+export function HomeSections({
+  stays,
+  experiences,
+  hosts,
+  posts,
+  experienceCategories,
+  curatedCollections,
+}: HomeSectionsProps) {
+  const featuredStays = stays.filter((s) => s.featured).slice(0, 3);
+  const featuredExperiences = experiences.filter((e) => e.featured).slice(0, 4);
+  const goaPackages = experiences.filter(
     (e) => e.category === "Sightseeing & Tours"
   );
 
@@ -77,7 +99,7 @@ export function HomeSections() {
           />
 
           <div className="mt-8 flex gap-5 overflow-x-auto pb-2 snap-x no-scrollbar md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6 md:overflow-visible md:pb-0">
-            {EXPERIENCE_CATEGORIES.map((cat, idx) => (
+            {experienceCategories.map((cat, idx) => (
               <Reveal
                 key={cat.title}
                 delayMs={(idx % 3) * 40}
@@ -129,7 +151,7 @@ export function HomeSections() {
           />
 
           <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {CURATED_COLLECTIONS.map((col, idx) => (
+            {curatedCollections.map((col, idx) => (
               <Reveal key={col.title} delayMs={idx * 45}>
                 <Link
                   href={col.href}
@@ -296,7 +318,7 @@ export function HomeSections() {
           />
 
           <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {HOSTS.map((host, idx) => (
+            {hosts.map((host, idx) => (
               <Reveal key={host.id} delayMs={idx * 35}>
                 <HostCard host={host} />
               </Reveal>
@@ -317,7 +339,7 @@ export function HomeSections() {
           />
 
           <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {BLOG_POSTS.map((post, idx) => (
+            {posts.map((post, idx) => (
               <Reveal key={post.id} delayMs={idx * 35}>
                 <BlogCard post={post} />
               </Reveal>

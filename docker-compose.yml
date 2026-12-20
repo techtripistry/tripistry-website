@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tripistry-cms-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tripistry_cms
+      POSTGRES_USER: cms_migrator
+      POSTGRES_PASSWORD: tripistry_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - tripistry_cms_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cms_migrator -d tripistry_cms"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    container_name: tripistry-cms-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin_dev_password
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - tripistry_cms_minio:/data
+
+volumes:
+  tripistry_cms_pgdata:
+  tripistry_cms_minio:

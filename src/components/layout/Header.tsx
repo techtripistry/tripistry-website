@@ -12,7 +12,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { HEADER_NAV } from "@/data/navigation";
+import type { NavItem } from "@/data/navigation";
 import { useTripistry } from "@/context/TripistryProvider";
 import { cn } from "@/lib/utils";
 import { buttonStyles } from "@/components/ui/Button";
@@ -26,7 +26,7 @@ function getScrolledSnapshot() {
   return window.scrollY > 12;
 }
 
-export function Header() {
+export function Header({ navItems }: { navItems: NavItem[] }) {
   const pathname = usePathname();
   const { cartCount, favorites, user, hydrated } = useTripistry();
   const scrolled = useSyncExternalStore(
@@ -121,7 +121,7 @@ export function Header() {
           aria-label="Primary navigation"
           className="hidden lg:flex items-center gap-1"
         >
-          {HEADER_NAV.map((item) => {
+          {navItems.map((item) => {
             const cleanPath =
               pathname !== "/" && pathname.endsWith("/")
                 ? pathname.slice(0, -1)
@@ -329,7 +329,7 @@ export function Header() {
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
-              {HEADER_NAV.map((item) => {
+              {navItems.map((item) => {
                 const hasChildren = Boolean(item.children?.length);
                 const isExpanded = expandedMobileGroup === item.label;
 

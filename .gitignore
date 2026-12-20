@@ -26,6 +26,11 @@ yarn-error.log*
 
 # env
 .env*
+!.env.example
+
+# payload local dev uploads & local postgres cluster
+/media/
+/.pgdata/
 
 # typescript
 *.tsbuildinfo

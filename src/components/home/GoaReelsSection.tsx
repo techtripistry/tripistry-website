@@ -18,14 +18,14 @@ import {
   Share2,
   X,
 } from "lucide-react";
-import { GOA_REELS } from "@/data/reels";
+import type { GoaReel } from "@/data/reels";
 import { useTripistry } from "@/context/TripistryProvider";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 
-export function GoaReelsSection() {
+export function GoaReelsSection({ reels }: { reels: GoaReel[] }) {
   const { showToast } = useTripistry();
   const stripRef = useRef<HTMLDivElement | null>(null);
   const feedRef = useRef<HTMLDivElement | null>(null);
@@ -52,7 +52,7 @@ export function GoaReelsSection() {
   }
 
   function scrollToReelIndex(index: number) {
-    const clamped = Math.max(0, Math.min(GOA_REELS.length - 1, index));
+    const clamped = Math.max(0, Math.min(reels.length - 1, index));
     const feed = feedRef.current;
     if (!feed) return;
     const target = feed.children.item(clamped) as HTMLElement | null;
@@ -199,7 +199,7 @@ export function GoaReelsSection() {
           ref={stripRef}
           className="mt-8 flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory no-scrollbar sm:gap-5"
         >
-          {GOA_REELS.map((reel, idx) => (
+          {reels.map((reel, idx) => (
             <Reveal
               key={reel.id}
               delayMs={(idx % 4) * 35}
@@ -288,7 +288,7 @@ export function GoaReelsSection() {
             </button>
             <button
               type="button"
-              disabled={activeIndex === GOA_REELS.length - 1}
+              disabled={activeIndex === reels.length - 1}
               onClick={() => scrollToReelIndex(activeIndex + 1)}
               aria-label="Next reel"
               className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition-colors hover:bg-[#056CB9] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
@@ -302,7 +302,7 @@ export function GoaReelsSection() {
             ref={feedRef}
             className="h-[100dvh] w-full sm:h-[88dvh] sm:max-w-[420px] sm:rounded-[20px] overflow-y-auto snap-y snap-mandatory no-scrollbar bg-[#171717] shadow-2xl"
           >
-            {GOA_REELS.map((reel, idx) => {
+            {reels.map((reel, idx) => {
               const isCurrent = idx === activeIndex;
               const liked = likedIds.includes(reel.id);
               const likeCount = reel.likes + (liked ? 1 : 0);
@@ -331,7 +331,7 @@ export function GoaReelsSection() {
                   {/* Top Progress Segmented Bar */}
                   <div className="absolute top-3 right-3 left-3 z-10 space-y-2.5">
                     <div className="flex gap-1">
-                      {GOA_REELS.map((r, barIdx) => (
+                      {reels.map((r, barIdx) => (
                         <span
                           key={r.id}
                           className={cn(

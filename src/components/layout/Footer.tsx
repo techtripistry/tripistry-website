@@ -1,9 +1,25 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
-import { CONTACT_INFO, FOOTER_LINKS } from "@/data/navigation";
 
-export function Footer() {
+export interface FooterSettings {
+  company: string;
+  tagline: string;
+  address: string;
+  phone: string;
+  email: string;
+  supportEmail?: string;
+  hours?: string;
+  footerLinks: {
+    explore: Array<{ label: string; href: string }>;
+    blog: Array<{ label: string; href: string }>;
+    company: Array<{ label: string; href: string }>;
+  };
+}
+
+export function Footer({ settings }: { settings: FooterSettings }) {
+  const { footerLinks } = settings;
+
   return (
     <footer className="border-t border-[#E8E7E2] bg-[#FAF9F5] text-[#171717]">
       <div className="tripistry-container py-14 md:py-16">
@@ -13,7 +29,7 @@ export function Footer() {
             <Link href="/" className="inline-flex items-center">
               <Image
                 src="/images/logo.png"
-                alt="Tripistry Private Limited"
+                alt={settings.company}
                 width={170}
                 height={53}
                 className="h-10 sm:h-11 w-auto object-contain"
@@ -21,7 +37,7 @@ export function Footer() {
             </Link>
 
             <p className="max-w-sm text-[14px] leading-relaxed text-[#666666]">
-              {CONTACT_INFO.tagline} Curating luxury villas, coastal adventures,
+              {settings.tagline} Curating luxury villas, coastal adventures,
               private yachts, and authentic Goan hospitality across North &amp;
               South Goa.
             </p>
@@ -29,24 +45,24 @@ export function Footer() {
             <div className="space-y-2.5 pt-1 text-[13px] text-[#666666]">
               <div className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#056CB9]" />
-                <span>{CONTACT_INFO.address}</span>
+                <span>{settings.address}</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Phone className="h-4 w-4 shrink-0 text-[#056CB9]" />
                 <a
-                  href={`tel:${CONTACT_INFO.phone.replace(/[^+\d]/g, "")}`}
+                  href={`tel:${settings.phone.replace(/[^+\d]/g, "")}`}
                   className="hover:text-[#056CB9] transition-colors"
                 >
-                  {CONTACT_INFO.phone}
+                  {settings.phone}
                 </a>
               </div>
               <div className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-[#056CB9]" />
                 <a
-                  href={`mailto:${CONTACT_INFO.email}`}
+                  href={`mailto:${settings.email}`}
                   className="hover:text-[#056CB9] transition-colors"
                 >
-                  {CONTACT_INFO.email}
+                  {settings.email}
                 </a>
               </div>
             </div>
@@ -58,7 +74,7 @@ export function Footer() {
               Explore Goa
             </h3>
             <ul className="space-y-2.5">
-              {FOOTER_LINKS.explore.map((item) => (
+              {footerLinks.explore.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
@@ -77,7 +93,7 @@ export function Footer() {
               Travel Journal
             </h3>
             <ul className="space-y-2.5">
-              {FOOTER_LINKS.blog.map((item) => (
+              {footerLinks.blog.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
@@ -96,7 +112,7 @@ export function Footer() {
               Company &amp; Support
             </h3>
             <ul className="space-y-2.5">
-              {FOOTER_LINKS.company.map((item) => (
+              {footerLinks.company.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
@@ -113,7 +129,7 @@ export function Footer() {
         {/* Bottom Bar */}
         <div className="mt-12 flex flex-col gap-4 border-t border-[#E8E7E2] pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[13px] text-[#666666]">
-            © {new Date().getFullYear()} {CONTACT_INFO.company}. All rights
+            © {new Date().getFullYear()} {settings.company}. All rights
             reserved.
           </p>
 

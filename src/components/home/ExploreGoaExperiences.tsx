@@ -1,10 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { EXPLORE_GOA_EXPERIENCES } from "@/data/navigation";
+import { EXPLORE_GOA_EXPERIENCES, type ExploreGoaExperienceItem } from "@/data/navigation";
 import { Reveal } from "@/components/ui/Reveal";
 
-export function ExploreGoaExperiences() {
+export function ExploreGoaExperiences({
+  items = EXPLORE_GOA_EXPERIENCES,
+}: {
+  items?: ExploreGoaExperienceItem[];
+}) {
   return (
     <section
       aria-labelledby="explore-goa-experiences-heading"
@@ -37,7 +41,7 @@ export function ExploreGoaExperiences() {
         </Reveal>
 
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-          {EXPLORE_GOA_EXPERIENCES.map((item, idx) => {
+          {items.map((item, idx) => {
             const cardClasses =
               "group relative block h-[142px] sm:h-[154px] overflow-hidden rounded-[14px] border border-[#E8E7E2] bg-[#171717] shadow-[0_4px_16px_rgba(0,0,0,0.06)] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-[#056CB9] hover:shadow-[0_10px_28px_rgba(5,108,185,0.16)] focus-visible:border-[#056CB9]";
 
