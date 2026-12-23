@@ -240,6 +240,7 @@ export default function HostDashboardPage() {
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [updatingBookingId, setUpdatingBookingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     tone: "success" | "error";
     text: string;
@@ -646,6 +647,47 @@ export default function HostDashboardPage() {
     }
     setFeedback({ tone: "success", text: `Deleted "${listingTitle}".` });
     await loadDashboard();
+  }
+
+  async function handleUpdateBookingStatus(
+    bookingId: string,
+    nextStatus: "Upcoming" | "Completed"
+  ) {
+    setFeedback(null);
+    setUpdatingBookingId(bookingId);
+    try {
+      const res = await fetch(`/api/host/bookings/${bookingId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback({
+          tone: "error",
+          text: data.error || "Unable to update booking status.",
+        });
+        return;
+      }
+      setFeedback({
+        tone: "success",
+        text:
+          nextStatus === "Completed"
+            ? "Booking marked Completed. Customer has been notified to submit a review."
+            : `Booking marked ${nextStatus}.`,
+      });
+      setSelectedBooking((prev) =>
+        prev && prev.id === bookingId ? { ...prev, status: nextStatus } : prev
+      );
+      await loadDashboard();
+    } catch {
+      setFeedback({
+        tone: "error",
+        text: "Network error while updating booking status.",
+      });
+    } finally {
+      setUpdatingBookingId(null);
+    }
   }
 
   async function handleAddBlackout(e: FormEvent) {
@@ -1667,7 +1709,39 @@ export default function HostDashboardPage() {
                       </div>
                     ))}
                   </div>
-                  <div className="flex justify-end pt-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div
+                      className="flex flex-wrap items-center gap-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {bk.status === "Confirmed" && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={updatingBookingId === bk.id}
+                          onClick={() =>
+                            handleUpdateBookingStatus(bk.id, "Upcoming")
+                          }
+                        >
+                          Mark Upcoming
+                        </Button>
+                      )}
+                      {(bk.status === "Confirmed" ||
+                        bk.status === "Upcoming") && (
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          disabled={updatingBookingId === bk.id}
+                          onClick={() =>
+                            handleUpdateBookingStatus(bk.id, "Completed")
+                          }
+                        >
+                          Mark Completed
+                        </Button>
+                      )}
+                    </div>
                     <span className="text-[12px] font-semibold text-[#056CB9]">
                       Click to view full customer &amp; booking details →
                     </span>
@@ -1945,6 +2019,10 @@ export default function HostDashboardPage() {
       <BookingDetailsModal
         booking={selectedBooking}
         onClose={() => setSelectedBooking(null)}
+        onUpdateStatus={handleUpdateBookingStatus}
+        updatingStatus={
+          Boolean(selectedBooking && updatingBookingId === selectedBooking.id)
+        }
       />
     </section>
   );

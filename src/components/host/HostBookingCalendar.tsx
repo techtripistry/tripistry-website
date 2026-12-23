@@ -247,11 +247,22 @@ function BookingFullDetailCard({
 export function BookingDetailsModal({
   booking,
   onClose,
+  onUpdateStatus,
+  updatingStatus = false,
 }: {
   booking: HostBookingRecord | null;
   onClose: () => void;
+  onUpdateStatus?: (
+    bookingId: string,
+    status: "Upcoming" | "Completed"
+  ) => Promise<void>;
+  updatingStatus?: boolean;
 }) {
   if (!booking) return null;
+
+  const canMarkUpcoming = booking.status === "Confirmed";
+  const canMarkCompleted =
+    booking.status === "Confirmed" || booking.status === "Upcoming";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#171717]/45 p-4 backdrop-blur-[1px]">
@@ -275,8 +286,30 @@ export function BookingDetailsModal({
 
         <BookingFullDetailCard booking={booking} />
 
-        <div className="flex justify-end">
-          <Button variant="primary" size="md" onClick={onClose}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {onUpdateStatus && canMarkUpcoming && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={updatingStatus}
+                onClick={() => onUpdateStatus(booking.id, "Upcoming")}
+              >
+                {updatingStatus ? "Updating..." : "Mark Upcoming"}
+              </Button>
+            )}
+            {onUpdateStatus && canMarkCompleted && (
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={updatingStatus}
+                onClick={() => onUpdateStatus(booking.id, "Completed")}
+              >
+                {updatingStatus ? "Updating..." : "Mark Completed"}
+              </Button>
+            )}
+          </div>
+          <Button variant="secondary" size="md" onClick={onClose}>
             Close Details
           </Button>
         </div>
