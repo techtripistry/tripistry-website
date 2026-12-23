@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { List, Map as MapIcon, Search, SlidersHorizontal, X } from "lucide-react";
-import { EXPERIENCES, RENTALS, STAYS, STORE_PRODUCTS } from "@/data";
+import type { Experience, Rental, Stay, StoreProduct } from "@/types";
 import {
   ExperienceCard,
   RentalCard,
@@ -77,7 +77,7 @@ function useCatalogParams() {
   return { searchParams, updateParams, resetParams };
 }
 
-export function StaysCatalog() {
+export function StaysCatalog({ items }: { items: Stay[] }) {
   const { searchParams, updateParams, resetParams } = useCatalogParams();
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const urlQuery = searchParams.get("q") || "";
@@ -115,7 +115,7 @@ export function StaysCatalog() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const minGuests = guests !== "All" ? Number(guests) : 0;
-    const list = STAYS.filter((item) => {
+    const list = items.filter((item) => {
       if (category !== "All") {
         if (item.category !== category) return false;
       } else if (group === "villas" && !VILLA_GROUP_CATEGORIES.has(item.category)) {
@@ -142,7 +142,7 @@ export function StaysCatalog() {
       return [...list].sort((a, b) => b.pricePerNight - a.pricePerNight);
     }
     return list;
-  }, [category, group, guests, query, region, sortBy]);
+  }, [category, group, guests, items, query, region, sortBy]);
 
   function resetAll() {
     setQuery("");
@@ -335,7 +335,7 @@ export function StaysCatalog() {
   );
 }
 
-export function ExperiencesCatalog() {
+export function ExperiencesCatalog({ items }: { items: Experience[] }) {
   const { searchParams, updateParams, resetParams } = useCatalogParams();
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const urlQuery = searchParams.get("q") || "";
@@ -372,7 +372,7 @@ export function ExperiencesCatalog() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = EXPERIENCES.filter((item) => {
+    const list = items.filter((item) => {
       if (category !== "All" && item.category !== category) return false;
       if (region !== "All" && item.region !== region) return false;
       if (
@@ -392,7 +392,7 @@ export function ExperiencesCatalog() {
       return [...list].sort((a, b) => b.pricePerPerson - a.pricePerPerson);
     }
     return list;
-  }, [category, query, region, sortBy]);
+  }, [category, items, query, region, sortBy]);
 
   const mapItems: MapListingItem[] = useMemo(
     () =>
@@ -554,7 +554,7 @@ export function ExperiencesCatalog() {
   );
 }
 
-export function RentalsCatalog() {
+export function RentalsCatalog({ items }: { items: Rental[] }) {
   const { searchParams, updateParams, resetParams } = useCatalogParams();
   const urlQuery = searchParams.get("q") || "";
   const category = searchParams.get("category") || "All";
@@ -585,7 +585,7 @@ export function RentalsCatalog() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return RENTALS.filter((item) => {
+    return items.filter((item) => {
       if (category !== "All" && item.category !== category) return false;
       if (region !== "All" && item.region !== region) return false;
       if (
@@ -598,7 +598,7 @@ export function RentalsCatalog() {
       }
       return true;
     });
-  }, [category, query, region]);
+  }, [category, items, query, region]);
 
   return (
     <div className="space-y-8">
@@ -688,7 +688,7 @@ export function RentalsCatalog() {
   );
 }
 
-export function StoreCatalog() {
+export function StoreCatalog({ items }: { items: StoreProduct[] }) {
   const { searchParams, updateParams, resetParams } = useCatalogParams();
   const urlQuery = searchParams.get("q") || "";
   const category = searchParams.get("category") || "All";
@@ -711,7 +711,7 @@ export function StoreCatalog() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return STORE_PRODUCTS.filter((item) => {
+    return items.filter((item) => {
       if (category !== "All" && item.category !== category) return false;
       if (priceRange === "under-1200" && item.price >= 1200) return false;
       if (
@@ -731,7 +731,7 @@ export function StoreCatalog() {
       }
       return true;
     });
-  }, [category, priceRange, query]);
+  }, [category, items, priceRange, query]);
 
   return (
     <div className="space-y-8">

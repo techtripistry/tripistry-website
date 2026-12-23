@@ -15,8 +15,14 @@ import type {
   CartItem,
   DemoBooking,
   DemoUser,
+  GuestBreakdown,
   HostApplication,
 } from "@/types";
+import {
+  formatGuestSummary,
+  getPayingGuestCount,
+  normalizeGuestBreakdown,
+} from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
 export type ToastTone = "success" | "error" | "info";
@@ -39,6 +45,7 @@ interface TripistryContextValue {
   hostApplications: HostApplication[];
   addToCart: (item: Omit<CartItem, "id">) => void;
   updateCartQuantity: (id: string, quantity: number) => void;
+  updateCartGuests: (id: string, guestBreakdown: GuestBreakdown) => void;
   removeFromCart: (id: string) => void;
   clearCart: () => void;
   toggleFavorite: (slug: string, label?: string) => void;
@@ -48,11 +55,11 @@ interface TripistryContextValue {
     customerEmail: string;
     customerPhone: string;
     notes?: string;
-  }) => DemoBooking;
-  signInDemo: (payload: Partial<DemoUser>) => void;
-  signOutDemo: () => void;
-  updateUserProfile: (payload: Partial<DemoUser>) => void;
-  resetDemoAccount: () => void;
+  }) => Promise<DemoBooking>;
+  refreshSession: () => Promise<void>;
+  signOut: () => Promise<void>;
+  updateUserProfile: (payload: Partial<DemoUser>) => Promise<void>;
+  clearLocalData: () => void;
   submitHostApplication: (
     payload: Omit<HostApplication, "id" | "submittedAt">
   ) => HostApplication;
@@ -61,51 +68,21 @@ interface TripistryContextValue {
 
 const STORAGE_KEYS = {
   cart: "tripistry_goa_cart_v2",
-  favorites: "tripistry_goa_favorites_v2",
+  favorites: "tripistry_goa_favorites_v3",
   bookings: "tripistry_goa_bookings_v2",
-  user: "tripistry_goa_user_v2",
+  user: "tripistry_goa_user_v3",
   hosts: "tripistry_goa_host_apps_v2",
 };
 
 const DEFAULT_USER: DemoUser = {
-  name: "Aarav Naik",
-  email: "aarav.naik@tripistry.in",
-  phone: "+91 98220 41209",
-  city: "Panaji, Goa",
-  signedIn: true,
+  name: "",
+  email: "",
+  phone: "",
+  city: "",
+  signedIn: false,
 };
 
-const SEED_BOOKINGS: DemoBooking[] = [
-  {
-    id: "bk-seed-1",
-    referenceCode: "TRP-GOA-8492",
-    createdAt: "2026-12-10T10:30:00.000Z",
-    status: "Upcoming",
-    customerName: "Aarav Naik",
-    customerEmail: "aarav.naik@tripistry.in",
-    customerPhone: "+91 98220 41209",
-    items: [
-      {
-        id: "seed-item-1",
-        kind: "stay",
-        itemId: "stay-1",
-        slug: "casa-solis-private-pool-villa-assagao",
-        title: "Casa Solis Heritage Pool Villa",
-        subtitle: "Assagao, North Goa · 2 Nights",
-        image: "/images/luxury-villa-goa.jpg",
-        unitPrice: 24500,
-        quantity: 2,
-        checkIn: "2026-12-26",
-        checkOut: "2026-12-28",
-        guests: 6,
-      },
-    ],
-    subtotal: 49000,
-    serviceFee: 2450,
-    total: 51450,
-    notes: "Early check-in requested for airport arrival at Mopa.",
-  },
-];
+const SEED_BOOKINGS: DemoBooking[] = [];
 
 const TripistryContext = createContext<TripistryContextValue | null>(null);
 
@@ -118,10 +95,7 @@ function safeParse<T>(raw: string | null, fallback: T): T {
   }
 }
 
-const DEFAULT_FAVORITES = [
-  "casa-solis-private-pool-villa-assagao",
-  "grand-island-scuba-water-sports-combo",
-];
+const DEFAULT_FAVORITES: string[] = [];
 
 function readStorage<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -142,16 +116,94 @@ export function TripistryProvider({ children }: { children: ReactNode }) {
   const [favorites, setFavorites] = useState<string[]>(() =>
     readStorage<string[]>(STORAGE_KEYS.favorites, DEFAULT_FAVORITES)
   );
-  const [bookings, setBookings] = useState<DemoBooking[]>(() =>
-    readStorage<DemoBooking[]>(STORAGE_KEYS.bookings, SEED_BOOKINGS)
-  );
-  const [user, setUser] = useState<DemoUser>(() =>
-    readStorage<DemoUser>(STORAGE_KEYS.user, DEFAULT_USER)
-  );
+  const [bookings, setBookings] = useState<DemoBooking[]>(SEED_BOOKINGS);
+  const [user, setUser] = useState<DemoUser>(DEFAULT_USER);
   const [hostApplications, setHostApplications] = useState<HostApplication[]>(
     () => readStorage<HostApplication[]>(STORAGE_KEYS.hosts, [])
   );
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  const syncFavoritesForUser = useCallback(async () => {
+    try {
+      const localFavs = readStorage<string[]>(STORAGE_KEYS.favorites, []);
+      if (localFavs.length > 0) {
+        const postRes = await fetch("/api/favorites", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slugs: localFavs }),
+        });
+        if (postRes.ok) {
+          const postData = await postRes.json();
+          if (Array.isArray(postData.favorites)) {
+            setFavorites(postData.favorites);
+            return;
+          }
+        }
+      }
+      const favRes = await fetch("/api/favorites", { cache: "no-store" });
+      if (favRes.ok) {
+        const favData = await favRes.json();
+        if (Array.isArray(favData.favorites)) {
+          setFavorites(favData.favorites);
+        }
+      }
+    } catch {
+      // Fall back to local state if offline
+    }
+  }, []);
+
+  const refreshSession = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.user?.signedIn) {
+        setUser({
+          name: String(data.user.name || ""),
+          email: String(data.user.email || ""),
+          phone: String(data.user.phone || ""),
+          city: String(data.user.city || "Goa"),
+          role: data.user.role,
+          signedIn: true,
+        });
+        setBookings(Array.isArray(data.bookings) ? data.bookings : []);
+        await syncFavoritesForUser();
+      } else {
+        setUser(DEFAULT_USER);
+        setBookings([]);
+      }
+    } catch {
+      // Keep unauthenticated state if network unavailable
+    }
+  }, [syncFavoritesForUser]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        if (data.user?.signedIn) {
+          setUser({
+            name: String(data.user.name || ""),
+            email: String(data.user.email || ""),
+            phone: String(data.user.phone || ""),
+            city: String(data.user.city || "Goa"),
+            role: data.user.role,
+            signedIn: true,
+          });
+          setBookings(Array.isArray(data.bookings) ? data.bookings : []);
+          void syncFavoritesForUser();
+        } else {
+          setUser(DEFAULT_USER);
+          setBookings([]);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [syncFavoritesForUser]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -212,9 +264,36 @@ export function TripistryProvider({ children }: { children: ReactNode }) {
         );
         if (existingIndex >= 0) {
           const updated = [...prev];
+          const current = updated[existingIndex];
+          const mergedBreakdown =
+            current.guestBreakdown && incoming.guestBreakdown
+              ? normalizeGuestBreakdown({
+                  adults: current.guestBreakdown.adults + incoming.guestBreakdown.adults,
+                  children:
+                    current.guestBreakdown.children + incoming.guestBreakdown.children,
+                  infants:
+                    current.guestBreakdown.infants + incoming.guestBreakdown.infants,
+                })
+              : incoming.guestBreakdown || current.guestBreakdown;
+
+          const nextQuantity =
+            incoming.kind === "experience" && mergedBreakdown
+              ? getPayingGuestCount(mergedBreakdown)
+              : current.quantity + incoming.quantity;
+
           updated[existingIndex] = {
-            ...updated[existingIndex],
-            quantity: updated[existingIndex].quantity + incoming.quantity,
+            ...current,
+            quantity: nextQuantity,
+            ...(mergedBreakdown
+              ? {
+                  guests: getPayingGuestCount(mergedBreakdown),
+                  guestBreakdown: mergedBreakdown,
+                  metaLabel:
+                    incoming.kind === "rental"
+                      ? `${nextQuantity} unit(s) · ${formatGuestSummary(mergedBreakdown)}`
+                      : formatGuestSummary(mergedBreakdown),
+                }
+              : {}),
           };
           return updated;
         }
@@ -234,9 +313,62 @@ export function TripistryProvider({ children }: { children: ReactNode }) {
       return;
     }
     setCart((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, quantity } : item))
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        if (item.kind === "stay" && item.checkIn) {
+          const [y, m, d] = item.checkIn.split("-").map(Number);
+          const nextOutDate = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + quantity));
+          const nextCheckOut = nextOutDate.toISOString().slice(0, 10);
+          const locationPart = item.subtitle.split(" · ")[0] || item.subtitle;
+          return {
+            ...item,
+            quantity,
+            checkOut: nextCheckOut,
+            subtitle: `${locationPart} · ${quantity} ${quantity === 1 ? "Night" : "Nights"}`,
+          };
+        }
+        if (item.kind === "rental") {
+          return {
+            ...item,
+            quantity,
+            ...(item.guestBreakdown
+              ? {
+                  metaLabel: `${quantity} unit(s) · ${formatGuestSummary(item.guestBreakdown)}`,
+                }
+              : {}),
+          };
+        }
+        return { ...item, quantity };
+      })
     );
   }, []);
+
+  const updateCartGuests = useCallback(
+    (id: string, rawGuests: GuestBreakdown) => {
+      const normalized = normalizeGuestBreakdown(rawGuests);
+      const payingGuests = getPayingGuestCount(normalized);
+      setCart((prev) =>
+        prev.map((item) => {
+          if (item.id !== id) return item;
+          // Experiences charge per paying guest (adults + children); infants are always free.
+          // Stays and rentals charge per night / unit regardless of infant count.
+          const nextQuantity =
+            item.kind === "experience" ? payingGuests : item.quantity;
+          return {
+            ...item,
+            quantity: nextQuantity,
+            guests: payingGuests,
+            guestBreakdown: normalized,
+            metaLabel:
+              item.kind === "rental"
+                ? `${item.quantity} unit(s) · ${formatGuestSummary(normalized)}`
+                : formatGuestSummary(normalized),
+          };
+        })
+      );
+    },
+    []
+  );
 
   const removeFromCart = useCallback(
     (id: string) => {
@@ -252,19 +384,26 @@ export function TripistryProvider({ children }: { children: ReactNode }) {
 
   const toggleFavorite = useCallback(
     (slug: string, label?: string) => {
-      setFavorites((prev) => {
-        const exists = prev.includes(slug);
-        const next = exists ? prev.filter((s) => s !== slug) : [...prev, slug];
-        showToast(
-          exists
-            ? `Removed ${label || "listing"} from saved`
-            : `Saved ${label || "listing"} to your Goa wishlist`,
-          exists ? "info" : "success"
-        );
-        return next;
-      });
+      const exists = favorites.includes(slug);
+      setFavorites((prev) =>
+        exists ? prev.filter((s) => s !== slug) : [...prev, slug]
+      );
+      showToast(
+        exists
+          ? `Removed ${label || "listing"} from saved`
+          : `Saved ${label || "listing"} to your Goa wishlist`,
+        exists ? "info" : "success"
+      );
+
+      if (user.signedIn) {
+        void fetch("/api/favorites", {
+          method: exists ? "DELETE" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug }),
+        }).catch(() => undefined);
+      }
     },
-    [showToast]
+    [favorites, showToast, user.signedIn]
   );
 
   const isFavorite = useCallback(
@@ -273,7 +412,7 @@ export function TripistryProvider({ children }: { children: ReactNode }) {
   );
 
   const createBooking = useCallback(
-    (payload: {
+    async (payload: {
       customerName: string;
       customerEmail: string;
       customerPhone: string;
@@ -285,62 +424,77 @@ export function TripistryProvider({ children }: { children: ReactNode }) {
       );
       const serviceFee = Math.round(subtotal * 0.05);
       const total = subtotal + serviceFee;
-      const referenceCode = `TRP-GOA-${Math.floor(1000 + Math.random() * 9000)}`;
-      const booking: DemoBooking = {
-        id: `bk-${Date.now()}`,
-        referenceCode,
-        createdAt: new Date().toISOString(),
-        status: "Confirmed",
-        customerName: payload.customerName,
-        customerEmail: payload.customerEmail,
-        customerPhone: payload.customerPhone,
-        items: cart,
-        subtotal,
-        serviceFee,
-        total,
-        notes: payload.notes,
-      };
+
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: payload.customerName,
+          customerEmail: payload.customerEmail,
+          customerPhone: payload.customerPhone,
+          items: cart,
+          subtotal,
+          serviceFee,
+          total,
+          notes: payload.notes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.booking) {
+        throw new Error(data?.error || "Unable to complete booking.");
+      }
+
+      const booking = data.booking as DemoBooking;
       setBookings((prev) => [booking, ...prev]);
       setCart([]);
-      showToast(`Booking ${referenceCode} confirmed!`, "success");
+      showToast(`Booking ${booking.referenceCode} confirmed!`, "success");
       return booking;
     },
     [cart, showToast]
   );
 
-  const signInDemo = useCallback(
-    (payload: Partial<DemoUser>) => {
-      setUser((prev) => ({
-        ...prev,
-        ...payload,
-        signedIn: true,
-      }));
-      showToast("Signed in to your Tripistry account", "success");
-    },
-    [showToast]
-  );
-
-  const signOutDemo = useCallback(() => {
-    setUser((prev) => ({ ...prev, signedIn: false }));
-    showToast("Signed out of demo session", "info");
+  const signOut = useCallback(async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Clear local session state regardless
+    }
+    setUser(DEFAULT_USER);
+    setBookings([]);
+    setFavorites([]);
+    localStorage.removeItem(STORAGE_KEYS.user);
+    localStorage.removeItem(STORAGE_KEYS.bookings);
+    localStorage.removeItem(STORAGE_KEYS.favorites);
+    showToast("Signed out successfully", "info");
   }, [showToast]);
 
   const updateUserProfile = useCallback(
-    (payload: Partial<DemoUser>) => {
+    async (payload: Partial<DemoUser>) => {
+      const res = await fetch("/api/auth/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: payload.name,
+          phone: payload.phone,
+          city: payload.city,
+        }),
+      });
+      if (!res.ok) {
+        showToast("Please sign in to save profile changes", "info");
+        return;
+      }
       setUser((prev) => ({ ...prev, ...payload }));
-      showToast("Profile preferences saved", "success");
+      showToast("Profile updated", "success");
     },
     [showToast]
   );
 
-  const resetDemoAccount = useCallback(() => {
+  const clearLocalData = useCallback(() => {
     setCart([]);
     setFavorites([]);
-    setBookings([]);
     setHostApplications([]);
-    setUser({ ...DEFAULT_USER, signedIn: false });
     Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key));
-    showToast("Local demo account data cleared", "info");
+    showToast("Local browser data cleared", "info");
   }, [showToast]);
 
   const submitHostApplication = useCallback(
@@ -379,15 +533,16 @@ export function TripistryProvider({ children }: { children: ReactNode }) {
       hostApplications,
       addToCart,
       updateCartQuantity,
+      updateCartGuests,
       removeFromCart,
       clearCart,
       toggleFavorite,
       isFavorite,
       createBooking,
-      signInDemo,
-      signOutDemo,
+      refreshSession,
+      signOut,
       updateUserProfile,
-      resetDemoAccount,
+      clearLocalData,
       submitHostApplication,
       showToast,
     }),
@@ -402,15 +557,16 @@ export function TripistryProvider({ children }: { children: ReactNode }) {
       hostApplications,
       addToCart,
       updateCartQuantity,
+      updateCartGuests,
       removeFromCart,
       clearCart,
       toggleFavorite,
       isFavorite,
       createBooking,
-      signInDemo,
-      signOutDemo,
+      refreshSession,
+      signOut,
       updateUserProfile,
-      resetDemoAccount,
+      clearLocalData,
       submitHostApplication,
       showToast,
     ]

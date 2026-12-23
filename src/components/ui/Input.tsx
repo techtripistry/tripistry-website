@@ -1,4 +1,12 @@
-import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+"use client";
+
+import {
+  useState,
+  type InputHTMLAttributes,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -12,10 +20,14 @@ export function Input({
   error,
   hint,
   id,
+  type,
   className,
   ...props
 }: InputProps) {
   const inputId = id || props.name;
+  const isPassword = type === "password";
+  const [showPassword, setShowPassword] = useState(false);
+
   return (
     <div className="w-full space-y-1.5">
       {label && (
@@ -26,15 +38,35 @@ export function Input({
           {label}
         </label>
       )}
-      <input
-        id={inputId}
-        className={cn(
-          "h-12 w-full rounded-[8px] border border-[#E8E7E2] bg-white px-3.5 text-[15px] text-[#171717] placeholder:text-[#929292] transition-colors duration-150 focus:border-[#056CB9] focus:outline-none focus:ring-2 focus:ring-[#056CB9]/15 disabled:bg-[#FAF9F5] disabled:text-[#929292]",
-          error && "border-[#D64545] focus:border-[#D64545] focus:ring-[#D64545]/15",
-          className
+      <div className="relative">
+        <input
+          id={inputId}
+          type={isPassword && showPassword ? "text" : type}
+          className={cn(
+            "h-12 w-full rounded-[8px] border border-[#E8E7E2] bg-white px-3.5 text-[15px] text-[#171717] placeholder:text-[#929292] transition-colors duration-150 focus:border-[#056CB9] focus:outline-none focus:ring-2 focus:ring-[#056CB9]/15 disabled:bg-[#FAF9F5] disabled:text-[#929292]",
+            isPassword && "pr-11",
+            error &&
+              "border-[#D64545] focus:border-[#D64545] focus:ring-[#D64545]/15",
+            className
+          )}
+          {...props}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            title={showPassword ? "Hide password" : "Show password"}
+            className="absolute top-1/2 right-2.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-[#666666] transition-colors hover:bg-[#FAF9F5] hover:text-[#056CB9] cursor-pointer"
+          >
+            {showPassword ? (
+              <EyeOff className="h-4 w-4" />
+            ) : (
+              <Eye className="h-4 w-4" />
+            )}
+          </button>
         )}
-        {...props}
-      />
+      </div>
       {error && <p className="text-[12px] font-medium text-[#D64545]">{error}</p>}
       {!error && hint && <p className="text-[12px] text-[#666666]">{hint}</p>}
     </div>
@@ -106,8 +138,9 @@ export function Textarea({
       )}
       <textarea
         id={textareaId}
+        rows={4}
         className={cn(
-          "min-h-[112px] w-full rounded-[8px] border border-[#E8E7E2] bg-white p-3.5 text-[15px] text-[#171717] placeholder:text-[#929292] transition-colors duration-150 focus:border-[#056CB9] focus:outline-none focus:ring-2 focus:ring-[#056CB9]/15",
+          "w-full rounded-[8px] border border-[#E8E7E2] bg-white p-3.5 text-[15px] text-[#171717] placeholder:text-[#929292] transition-colors duration-150 focus:border-[#056CB9] focus:outline-none focus:ring-2 focus:ring-[#056CB9]/15",
           error && "border-[#D64545]",
           className
         )}

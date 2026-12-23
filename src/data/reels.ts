@@ -8,6 +8,7 @@ export interface GoaReel {
   likes: number;
   caption: string;
   image: string;
+  videoUrl?: string;
   ctaLabel: string;
   ctaHref: string;
 }

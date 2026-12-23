@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import L from "leaflet";
-import { MapPin, Minus, Plus } from "lucide-react";
+import { MapPin, Minus, Plus, Search } from "lucide-react";
 
 const GOA_HUBS = [
   { label: "Assagao", lat: 15.5985, lng: 73.7676 },
@@ -13,6 +13,13 @@ const GOA_HUBS = [
   { label: "Palolem", lat: 15.01, lng: 74.0232 },
   { label: "Mollem", lat: 15.3144, lng: 74.3143 },
 ];
+
+interface SearchResult {
+  place_id: number | string;
+  display_name: string;
+  lat: string;
+  lon: string;
+}
 
 interface GoaLocationPickerClientProps {
   lat: number;
@@ -30,6 +37,13 @@ export default function GoaLocationPickerClient({
   const markerRef = useRef<L.Marker | null>(null);
   const onChangeRef = useRef(onChange);
   const initialCoordsRef = useRef({ lat, lng });
+
+  const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const latInputRef = useRef<HTMLInputElement | null>(null);
+  const lngInputRef = useRef<HTMLInputElement | null>(null);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -104,8 +118,159 @@ export default function GoaLocationPickerClient({
     map.panTo([lat, lng], { animate: true });
   }, [lat, lng]);
 
+  const performSearch = useCallback(async (rawQuery: string) => {
+    const trimmed = rawQuery.trim();
+    if (!trimmed) {
+      setResults([]);
+      setSearchError(null);
+      return;
+    }
+
+    const hubMatches: SearchResult[] = GOA_HUBS.filter((h) =>
+      h.label.toLowerCase().includes(trimmed.toLowerCase())
+    ).map((h, i) => ({
+      place_id: `hub-${i}`,
+      display_name: `${h.label}, Goa (Quick Hub)`,
+      lat: String(h.lat),
+      lon: String(h.lng),
+    }));
+
+    setSearching(true);
+    setSearchError(null);
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&q=${encodeURIComponent(
+        trimmed
+      )}`;
+      const res = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error("Lookup failed");
+      const data = (await res.json()) as SearchResult[];
+      const combined = [...hubMatches, ...data];
+      setResults(combined);
+      if (combined.length === 0) {
+        setSearchError(
+          "No matching place found. Click directly on the map or enter coordinates manually."
+        );
+      }
+    } catch {
+      setResults(hubMatches);
+      if (hubMatches.length === 0) {
+        setSearchError("Search unavailable. Click directly on the map to set pin.");
+      }
+    } finally {
+      setSearching(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      return;
+    }
+    const timerId = window.setTimeout(() => {
+      void performSearch(trimmed);
+    }, 350);
+    return () => window.clearTimeout(timerId);
+  }, [query, performSearch]);
+
+  function handleSearch() {
+    void performSearch(query);
+  }
+
+  function handleSelect(item: SearchResult) {
+    const nextLat = Number(item.lat);
+    const nextLng = Number(item.lon);
+    if (!Number.isNaN(nextLat) && !Number.isNaN(nextLng)) {
+      onChange({
+        lat: Number(nextLat.toFixed(4)),
+        lng: Number(nextLng.toFixed(4)),
+      });
+      mapRef.current?.setView([nextLat, nextLng], 13, { animate: true });
+      setQuery(item.display_name);
+      setResults([]);
+      setSearchError(null);
+    }
+  }
+
+  function handleApplyManual() {
+    const nextLat = Number(latInputRef.current?.value);
+    const nextLng = Number(lngInputRef.current?.value);
+    if (
+      Number.isNaN(nextLat) ||
+      Number.isNaN(nextLng) ||
+      nextLat < -90 ||
+      nextLat > 90 ||
+      nextLng < -180 ||
+      nextLng > 180
+    ) {
+      setSearchError(
+        "Enter valid coordinates (Latitude -90 to 90, Longitude -180 to 180)."
+      );
+      return;
+    }
+    setSearchError(null);
+    onChange({
+      lat: Number(nextLat.toFixed(4)),
+      lng: Number(nextLng.toFixed(4)),
+    });
+    mapRef.current?.setView([nextLat, nextLng], 13, { animate: true });
+  }
+
   return (
     <div className="space-y-2.5">
+      {/* Search any location */}
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#929292]" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => {
+              const val = e.target.value;
+              setQuery(val);
+              if (val.trim().length < 2) {
+                setResults([]);
+                setSearchError(null);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleSearch();
+              }
+            }}
+            placeholder="Search any city, village, beach, or landmark..."
+            className="h-10 w-full rounded-[8px] border border-[#E8E7E2] bg-white pr-3 pl-9 text-[13px] text-[#171717] placeholder:text-[#929292] focus:border-[#056CB9] focus:outline-none"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleSearch()}
+          disabled={searching}
+          className="h-10 rounded-[8px] bg-[#056CB9] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#034F88] disabled:opacity-60 cursor-pointer"
+        >
+          {searching ? "Searching..." : "Search"}
+        </button>
+      </div>
+
+      {results.length > 0 && (
+        <div className="max-h-40 overflow-y-auto rounded-[10px] border border-[#E8E7E2] bg-white shadow-sm divide-y divide-[#E8E7E2]">
+          {results.map((item) => (
+            <button
+              key={item.place_id}
+              type="button"
+              onClick={() => handleSelect(item)}
+              className="block w-full px-3 py-2 text-left text-[12px] text-[#171717] hover:bg-[#EAF4FB] hover:text-[#056CB9] cursor-pointer"
+            >
+              {item.display_name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {searchError && (
+        <p className="text-[12px] text-[#D64545]">{searchError}</p>
+      )}
+
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[12px] font-medium text-[#666666] mr-1">
           Quick Goa Hubs:
@@ -156,6 +321,40 @@ export default function GoaLocationPickerClient({
             Click or drag pin · {lat.toFixed(4)}, {lng.toFixed(4)}
           </span>
         </div>
+      </div>
+
+      {/* Add / Set Coordinates Manually */}
+      <div
+        key={`${lat}-${lng}`}
+        className="grid grid-cols-2 gap-2 sm:grid-cols-5 items-end"
+      >
+        <label className="sm:col-span-2 block">
+          <span className="block text-[11px] text-[#666666] mb-1">Latitude</span>
+          <input
+            ref={latInputRef}
+            type="number"
+            step="0.0001"
+            defaultValue={lat}
+            className="h-9 w-full rounded-[8px] border border-[#E8E7E2] bg-white px-2.5 text-[12px] text-[#171717] focus:border-[#056CB9] focus:outline-none"
+          />
+        </label>
+        <label className="sm:col-span-2 block">
+          <span className="block text-[11px] text-[#666666] mb-1">Longitude</span>
+          <input
+            ref={lngInputRef}
+            type="number"
+            step="0.0001"
+            defaultValue={lng}
+            className="h-9 w-full rounded-[8px] border border-[#E8E7E2] bg-white px-2.5 text-[12px] text-[#171717] focus:border-[#056CB9] focus:outline-none"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={handleApplyManual}
+          className="col-span-2 sm:col-span-1 h-9 rounded-[8px] border border-[#056CB9] px-3 text-[12px] font-semibold text-[#056CB9] hover:bg-[#EAF4FB] cursor-pointer"
+        >
+          Apply
+        </button>
       </div>
     </div>
   );
