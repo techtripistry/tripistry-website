@@ -125,10 +125,15 @@ export default async function HostProfilePage({
             <div className="rounded-[12px] border border-[#E8E7E2] bg-[#FAF9F5] px-5 py-3.5 text-center shrink-0">
               <div className="inline-flex items-center gap-1.5 text-[22px] font-bold text-[#171717]">
                 <Star className="h-5 w-5 fill-[#056CB9] text-[#056CB9]" />
-                {host.rating.toFixed(2)}
+                {host.rating > 0 && host.reviewCount > 0
+                  ? host.rating.toFixed(2)
+                  : "No rating"}
               </div>
               <p className="text-[12px] text-[#666666]">
-                {host.reviewCount} verified reviews · Since {host.memberSince}
+                {host.reviewCount > 0
+                  ? `${host.reviewCount} verified reviews · `
+                  : "No reviews yet · "}
+                Since {host.memberSince}
               </p>
             </div>
           </div>
@@ -150,7 +155,7 @@ export default async function HostProfilePage({
         {hostStays.length > 0 && (
           <div className="mt-12">
             <h2 className="text-[24px] font-semibold text-[#171717] mb-6">
-              Stays Hosted by {host.name}
+              Stays by Tripistier {host.name}
             </h2>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {hostStays.map((stay) => (

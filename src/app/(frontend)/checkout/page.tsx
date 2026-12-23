@@ -1,40 +1,182 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { CheckCircle2, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Lock, ShieldCheck } from "lucide-react";
 import { useTripistry } from "@/context/TripistryProvider";
 import type { DemoBooking } from "@/types";
 import { formatINR } from "@/lib/utils";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { Input, Textarea } from "@/components/ui/Input";
 
+interface RazorpaySuccessResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayCheckoutInstance {
+  open: () => void;
+  on: (event: string, handler: (resp: unknown) => void) => void;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayCheckoutInstance;
+  }
+}
+
+function loadRazorpayCheckoutScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export default function CheckoutPage() {
-  const { hydrated, cart, cartSubtotal, user, createBooking } = useTripistry();
+  const { hydrated, cart, cartSubtotal, user, clearCart, refreshSession, showToast } =
+    useTripistry();
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
   const [phone, setPhone] = useState(user.phone);
   const [notes, setNotes] = useState("");
+  const [includeGst, setIncludeGst] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).get("gst") === "1";
+  });
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState<DemoBooking | null>(null);
+  const [checkoutNonce] = useState(() =>
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID().slice(0, 8)
+      : String(Date.now())
+  );
 
   const serviceFee = Math.round(cartSubtotal * 0.05);
-  const total = cartSubtotal + serviceFee;
+  const taxAmount = includeGst ? Math.round(cartSubtotal * 0.18) : 0;
+  const total = cartSubtotal + serviceFee + taxAmount;
 
-  function handleSubmit(e: FormEvent) {
+  const idempotencyKey = useMemo(() => {
+    const cartSig = cart
+      .map(
+        (i) =>
+          `${i.id}:${i.quantity}:${i.checkIn || ""}:${i.checkOut || ""}:${i.guests || ""}`
+      )
+      .join("|");
+    return `${checkoutNonce}:${includeGst ? "gst" : "nogst"}:${total}:${cartSig}`.slice(0, 128);
+  }, [cart, checkoutNonce, includeGst, total]);
+
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !phone.trim()) {
       setError("Please fill in your name, email, and phone number.");
       return;
     }
     setError("");
-    const booking = createBooking({
-      customerName: name.trim(),
-      customerEmail: email.trim(),
-      customerPhone: phone.trim(),
-      notes: notes.trim() || undefined,
-    });
-    setConfirmed(booking);
+    setSubmitting(true);
+    try {
+      const orderRes = await fetch("/api/payments/create-order", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
+        body: JSON.stringify({
+          customerName: name.trim(),
+          customerEmail: email.trim(),
+          customerPhone: phone.trim(),
+          notes: notes.trim() || undefined,
+          includeGst,
+          items: cart,
+          idempotencyKey,
+        }),
+      });
+      const orderData = await orderRes.json();
+      if (!orderRes.ok || !orderData.orderId) {
+        throw new Error(orderData.error || "Unable to initiate payment order.");
+      }
+
+      const loaded = await loadRazorpayCheckoutScript();
+      if (!loaded || !window.Razorpay) {
+        throw new Error("Unable to load Razorpay Checkout. Please check your connection.");
+      }
+
+      const rzp = new window.Razorpay({
+        key: orderData.publicKeyId,
+        amount: orderData.amountPaise,
+        currency: orderData.currency || "INR",
+        name: "Tripistry Goa",
+        description: `Booking ${orderData.referenceCode}`,
+        order_id: orderData.orderId,
+        prefill: {
+          name: name.trim(),
+          email: email.trim(),
+          contact: phone.trim(),
+        },
+        theme: { color: "#056CB9" },
+        handler: async (response: RazorpaySuccessResponse) => {
+          try {
+            const verifyRes = await fetch("/api/payments/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                provider: orderData.provider,
+                providerOrderId: response.razorpay_order_id,
+                providerPaymentId: response.razorpay_payment_id,
+                signature: response.razorpay_signature,
+              }),
+            });
+            const verifyData = await verifyRes.json();
+            if (!verifyRes.ok || !verifyData.booking) {
+              throw new Error(
+                verifyData.error || "Payment verification failed."
+              );
+            }
+            clearCart();
+            await refreshSession();
+            setConfirmed(verifyData.booking as DemoBooking);
+            showToast(
+              `Booking ${verifyData.booking.referenceCode} confirmed!`,
+              "success"
+            );
+          } catch (err) {
+            setError(
+              err instanceof Error ? err.message : "Payment verification failed."
+            );
+          } finally {
+            setSubmitting(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setSubmitting(false);
+          },
+        },
+      });
+
+      rzp.on("payment.failed", (resp: unknown) => {
+        const errPayload = resp as { error?: { description?: string } };
+        setError(
+          errPayload?.error?.description ||
+            "Payment failed. Please try again with another method."
+        );
+        setSubmitting(false);
+      });
+
+      rzp.open();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to complete checkout."
+      );
+      setSubmitting(false);
+    }
   }
 
   if (!hydrated) {
@@ -59,12 +201,12 @@ export default function CheckoutPage() {
               Reference: {confirmed.referenceCode}
             </span>
             <h1 className="text-[28px] sm:text-[34px] font-bold text-[#171717]">
-              Your Goa Trip Is Reserved!
+              Payment Verified &amp; Trip Confirmed!
             </h1>
             <p className="text-[15px] text-[#666666] leading-relaxed">
               Thank you, <strong className="text-[#171717]">{confirmed.customerName}</strong>.
-              Your itinerary summary ({formatINR(confirmed.total)}) is saved in
-              your browser under Account → Bookings.
+              Your payment of {formatINR(confirmed.total)} is verified and your itinerary
+              is saved under Account → Bookings.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-3">
               <Link
@@ -133,7 +275,7 @@ export default function CheckoutPage() {
               label="Full Name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Aarav Naik"
+              placeholder="Your full name"
               required
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -165,13 +307,22 @@ export default function CheckoutPage() {
             <div className="flex items-start gap-2.5 rounded-[10px] bg-[#EAF4FB] p-4 text-[13px] text-[#171717]">
               <ShieldCheck className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#056CB9]" />
               <span>
-                Static preview mode: no online payment is charged. Confirming
-                generates an instant local booking reference.
+                Secured by <strong>Razorpay</strong> (UPI, Cards, Netbanking &amp;
+                Wallets). Tripistry never stores your card or UPI PIN details.
               </span>
             </div>
 
-            <Button type="submit" variant="primary" size="lg" fullWidth>
-              Confirm Booking · {formatINR(total)}
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              disabled={submitting}
+            >
+              <Lock className="h-4 w-4" />
+              {submitting
+                ? "Opening Secure Checkout..."
+                : `Pay & Confirm Booking · ${formatINR(total)}`}
             </Button>
           </form>
 
@@ -198,15 +349,34 @@ export default function CheckoutPage() {
                 ))}
               </div>
 
+              <label className="flex items-start gap-2.5 rounded-[10px] border border-[#E8E7E2] bg-white p-3.5 text-[13px] text-[#171717] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeGst}
+                  onChange={(e) => setIncludeGst(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#056CB9]"
+                />
+                <span>
+                  <strong>Add 18% GST</strong> (calculated exclusively on the service price of{" "}
+                  {formatINR(cartSubtotal)}, excluding platform fees)
+                </span>
+              </label>
+
               <div className="space-y-2 border-t border-[#E8E7E2] pt-4 text-[14px]">
                 <div className="flex justify-between text-[#666666]">
-                  <span>Subtotal</span>
+                  <span>Service Price (Subtotal)</span>
                   <span>{formatINR(cartSubtotal)}</span>
                 </div>
                 <div className="flex justify-between text-[#666666]">
-                  <span>Concierge Fee (5%)</span>
+                  <span>Concierge &amp; Platform Fee (5%)</span>
                   <span>{formatINR(serviceFee)}</span>
                 </div>
+                {includeGst && (
+                  <div className="flex justify-between text-[#666666]">
+                    <span>GST (18% on service price)</span>
+                    <span>{formatINR(taxAmount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between pt-2 text-[17px] font-bold text-[#171717]">
                   <span>Total</span>
                   <span className="text-[#056CB9]">{formatINR(total)}</span>

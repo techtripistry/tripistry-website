@@ -16,7 +16,7 @@ import {
   STAYS,
   STORE_PRODUCTS,
 } from "@/data";
-import { GOA_REELS, type GoaReel } from "@/data/reels";
+import { type GoaReel } from "@/data/reels";
 import type {
   BlogPost,
   Experience,
@@ -38,8 +38,20 @@ import {
   mapRentalDoc,
   mapStayDoc,
   resolveMediaUrl,
+  sanitizeInternalHref,
 } from "./mappers";
 import { CMS_TAGS } from "./tags";
+import {
+  getApprovedHostExperienceBySlug,
+  getApprovedHostExperiences,
+  getApprovedHostProfileByIdOrSlug,
+  getApprovedHostProfiles,
+  getApprovedHostRentalBySlug,
+  getApprovedHostRentals,
+  getApprovedHostStayBySlug,
+  getApprovedHostStays,
+  getApprovedHostVideoReels,
+} from "@/lib/host-public";
 
 async function isDraftEnabled(): Promise<boolean> {
   try {
@@ -130,16 +142,20 @@ const getCachedExploreCategories = unstable_cache(
 );
 
 export const getPublishedStays = cache(async (): Promise<Stay[]> => {
-  if (!isCmsDatabaseConfigured()) return STAYS;
+  const approvedHostStays = await getApprovedHostStays();
+  if (!isCmsDatabaseConfigured()) return [...approvedHostStays, ...STAYS];
   if (await isDraftEnabled()) {
     const payload = await getPayloadClient();
     const res = await payload.find({ collection: "stays", draft: true, depth: 2, limit: 100, overrideAccess: true });
-    return res.docs.map(mapStayDoc);
+    return [...approvedHostStays, ...res.docs.map(mapStayDoc)];
   }
-  return getCachedStays();
+  const cmsStays = await getCachedStays();
+  return [...approvedHostStays, ...cmsStays];
 });
 
 export const getStayBySlug = cache(async (slug: string): Promise<Stay | null> => {
+  const hostStay = await getApprovedHostStayBySlug(slug);
+  if (hostStay) return hostStay;
   if (!isCmsDatabaseConfigured()) {
     return STAYS.find((s) => s.slug === slug) ?? null;
   }
@@ -159,16 +175,22 @@ export const getStayBySlug = cache(async (slug: string): Promise<Stay | null> =>
 });
 
 export const getPublishedExperiences = cache(async (): Promise<Experience[]> => {
-  if (!isCmsDatabaseConfigured()) return EXPERIENCES;
+  const approvedHostExperiences = await getApprovedHostExperiences();
+  if (!isCmsDatabaseConfigured()) {
+    return [...approvedHostExperiences, ...EXPERIENCES];
+  }
   if (await isDraftEnabled()) {
     const payload = await getPayloadClient();
     const res = await payload.find({ collection: "experiences", draft: true, depth: 2, limit: 100, overrideAccess: true });
-    return res.docs.map(mapExperienceDoc);
+    return [...approvedHostExperiences, ...res.docs.map(mapExperienceDoc)];
   }
-  return getCachedExperiences();
+  const cmsExperiences = await getCachedExperiences();
+  return [...approvedHostExperiences, ...cmsExperiences];
 });
 
 export const getExperienceBySlug = cache(async (slug: string): Promise<Experience | null> => {
+  const hostExp = await getApprovedHostExperienceBySlug(slug);
+  if (hostExp) return hostExp;
   if (!isCmsDatabaseConfigured()) {
     return EXPERIENCES.find((e) => e.slug === slug) ?? null;
   }
@@ -188,11 +210,15 @@ export const getExperienceBySlug = cache(async (slug: string): Promise<Experienc
 });
 
 export const getPublishedRentals = cache(async (): Promise<Rental[]> => {
-  if (!isCmsDatabaseConfigured()) return RENTALS;
-  return getCachedRentals();
+  const approvedHostRentals = await getApprovedHostRentals();
+  if (!isCmsDatabaseConfigured()) return [...approvedHostRentals, ...RENTALS];
+  const cmsRentals = await getCachedRentals();
+  return [...approvedHostRentals, ...cmsRentals];
 });
 
 export const getRentalBySlug = cache(async (slug: string): Promise<Rental | null> => {
+  const hostRental = await getApprovedHostRentalBySlug(slug);
+  if (hostRental) return hostRental;
   if (!isCmsDatabaseConfigured()) {
     return RENTALS.find((r) => r.slug === slug) ?? null;
   }
@@ -232,11 +258,15 @@ export const getProductBySlug = cache(async (slug: string): Promise<StoreProduct
 });
 
 export const getPublishedHosts = cache(async (): Promise<Host[]> => {
-  if (!isCmsDatabaseConfigured()) return HOSTS;
-  return getCachedHosts();
+  const approvedProfiles = await getApprovedHostProfiles();
+  if (!isCmsDatabaseConfigured()) return [...approvedProfiles, ...HOSTS];
+  const cmsHosts = await getCachedHosts();
+  return [...approvedProfiles, ...cmsHosts];
 });
 
 export const getHostBySlug = cache(async (slug: string): Promise<Host | null> => {
+  const hostProfile = await getApprovedHostProfileByIdOrSlug(slug);
+  if (hostProfile) return hostProfile;
   if (!isCmsDatabaseConfigured()) {
     return HOSTS.find((h) => h.slug === slug) ?? null;
   }
@@ -272,8 +302,13 @@ export const getPostBySlug = cache(async (slug: string): Promise<BlogPost | null
 });
 
 export const getPublishedReels = cache(async (): Promise<GoaReel[]> => {
-  if (!isCmsDatabaseConfigured()) return GOA_REELS;
-  return getCachedReels();
+  const hostVideos = await getApprovedHostVideoReels();
+  if (!isCmsDatabaseConfigured()) {
+    return hostVideos;
+  }
+  const cmsReels = await getCachedReels();
+  const cmsVideosOnly = cmsReels.filter((r) => Boolean(r.videoUrl && r.videoUrl.trim()));
+  return [...hostVideos, ...cmsVideosOnly];
 });
 
 export const getExploreCategories = cache(async (): Promise<ExploreGoaExperienceItem[]> => {
@@ -488,7 +523,9 @@ function mergeSection(
     title: raw?.title?.trim() || fallback.title,
     description: raw?.description?.trim() || fallback.description,
     actionLabel: raw?.actionLabel ?? fallback.actionLabel,
-    actionHref: raw?.actionHref ?? fallback.actionHref,
+    actionHref: raw?.actionHref
+      ? sanitizeInternalHref(raw.actionHref, fallback.actionHref || "/")
+      : fallback.actionHref,
   };
 }
 
@@ -549,20 +586,32 @@ export const getSiteSettings = cache(async () => {
         },
         socialLinks:
           Array.isArray(settings?.socialLinks) && settings.socialLinks.length > 0
-            ? settings.socialLinks.map((s) => ({ label: s.label, href: s.href }))
+            ? settings.socialLinks.map((s) => ({
+                label: s.label,
+                href: sanitizeInternalHref(s.href, "/"),
+              }))
             : DEFAULT_SOCIAL_LINKS,
         footerLinks: {
           explore:
             Array.isArray(footer?.explore) && footer.explore.length > 0
-              ? footer.explore.map((l: { label: string; href: string }) => ({ label: l.label, href: l.href }))
+              ? footer.explore.map((l: { label: string; href: string }) => ({
+                  label: l.label,
+                  href: sanitizeInternalHref(l.href, "/"),
+                }))
               : FOOTER_LINKS.explore,
           blog:
             Array.isArray(footer?.blog) && footer.blog.length > 0
-              ? footer.blog.map((l: { label: string; href: string }) => ({ label: l.label, href: l.href }))
+              ? footer.blog.map((l: { label: string; href: string }) => ({
+                  label: l.label,
+                  href: sanitizeInternalHref(l.href, "/blog"),
+                }))
               : FOOTER_LINKS.blog,
           company:
             Array.isArray(footer?.company) && footer.company.length > 0
-              ? footer.company.map((l: { label: string; href: string }) => ({ label: l.label, href: l.href }))
+              ? footer.company.map((l: { label: string; href: string }) => ({
+                  label: l.label,
+                  href: sanitizeInternalHref(l.href, "/"),
+                }))
               : FOOTER_LINKS.company,
         },
       };
@@ -654,15 +703,17 @@ export const getHomepageHighlights = cache(async () => {
         primaryLabel:
           hp?.discoveryCta?.primaryLabel?.trim() ||
           DEFAULT_HOMEPAGE_SECTIONS.discoveryCta.primaryLabel,
-        primaryHref:
-          hp?.discoveryCta?.primaryHref?.trim() ||
-          DEFAULT_HOMEPAGE_SECTIONS.discoveryCta.primaryHref,
+        primaryHref: sanitizeInternalHref(
+          hp?.discoveryCta?.primaryHref,
+          DEFAULT_HOMEPAGE_SECTIONS.discoveryCta.primaryHref
+        ),
         secondaryLabel:
           hp?.discoveryCta?.secondaryLabel?.trim() ||
           DEFAULT_HOMEPAGE_SECTIONS.discoveryCta.secondaryLabel,
-        secondaryHref:
-          hp?.discoveryCta?.secondaryHref?.trim() ||
-          DEFAULT_HOMEPAGE_SECTIONS.discoveryCta.secondaryHref,
+        secondaryHref: sanitizeInternalHref(
+          hp?.discoveryCta?.secondaryHref,
+          DEFAULT_HOMEPAGE_SECTIONS.discoveryCta.secondaryHref
+        ),
         image: resolveMediaUrl(
           hp?.discoveryCta?.image,
           "card",
@@ -740,7 +791,7 @@ export const getHomepageHighlights = cache(async () => {
                 }) => ({
                   title: item.title,
                   subtitle: item.subtitle || "",
-                  href: item.href,
+                  href: sanitizeInternalHref(item.href, "/experiences"),
                   countLabel: item.countLabel || "",
                   image: resolveMediaUrl(item.image, "card", "/images/hero-goa.jpg"),
                 })
@@ -760,7 +811,7 @@ export const getHomepageHighlights = cache(async () => {
                   title: item.title,
                   description: item.description || "",
                   cta: item.cta || "Explore",
-                  href: item.href,
+                  href: sanitizeInternalHref(item.href, "/experiences"),
                   tag: item.tag || "",
                   image: resolveMediaUrl(item.image, "card", "/images/hero-goa.jpg"),
                 })
@@ -775,6 +826,8 @@ export const getHomepageHighlights = cache(async () => {
 });
 
 export const getHostByIdOrSlug = cache(async (idOrSlug: string): Promise<Host | null> => {
+  const approved = await getApprovedHostProfileByIdOrSlug(idOrSlug);
+  if (approved) return approved;
   const hosts = await getPublishedHosts();
   return hosts.find((h) => h.id === idOrSlug || h.slug === idOrSlug) ?? null;
 });
@@ -786,6 +839,7 @@ export interface CmsPageDoc {
   heroEyebrow?: string;
   heroSubtitle?: string;
   lastUpdatedLabel?: string;
+  content?: unknown;
 }
 
 export const getPageBySlug = cache(async (slug: string): Promise<CmsPageDoc | null> => {
@@ -808,6 +862,7 @@ export const getPageBySlug = cache(async (slug: string): Promise<CmsPageDoc | nu
         heroEyebrow?: string;
         heroSubtitle?: string;
         lastUpdatedLabel?: string;
+        content?: unknown;
       }
     | undefined;
   if (!doc?.slug || !doc?.title) return null;
@@ -818,6 +873,7 @@ export const getPageBySlug = cache(async (slug: string): Promise<CmsPageDoc | nu
     heroEyebrow: doc.heroEyebrow,
     heroSubtitle: doc.heroSubtitle,
     lastUpdatedLabel: doc.lastUpdatedLabel,
+    content: doc.content,
   };
 });
 
@@ -842,7 +898,7 @@ export async function getRedirectForPath(
     const doc = res.docs[0] as
       | { toPath?: string; statusCode?: string }
       | undefined;
-    if (!doc?.toPath) return null;
+    if (!doc?.toPath || !doc.toPath.startsWith("/")) return null;
     return {
       toPath: doc.toPath,
       statusCode: doc.statusCode === "302" ? 302 : 301,

@@ -1,18 +1,28 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarCheck, Heart, LogOut, Settings, Trash2, User } from "lucide-react";
+import {
+  Bell,
+  CalendarCheck,
+  Download,
+  Heart,
+  LogOut,
+  Settings,
+  Trash2,
+  User,
+} from "lucide-react";
 import { useTripistry } from "@/context/TripistryProvider";
-import type { Experience, Stay } from "@/types";
+import type { DemoBooking, Experience, Stay, UserNotification } from "@/types";
 import { formatDateShort, formatINR } from "@/lib/utils";
 import { ExperienceCard, StayCard } from "@/components/listings/Cards";
+import { BookingDetailModal } from "@/components/account/BookingDetailModal";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 
-type AccountTab = "bookings" | "favorites" | "settings";
+type AccountTab = "bookings" | "favorites" | "notifications" | "settings";
 
 export function AccountDashboardClient({
   stays,
@@ -26,7 +36,8 @@ export function AccountDashboardClient({
   const router = useRouter();
   const rawTab = searchParams.get("tab") as AccountTab | null;
   const tab: AccountTab =
-    rawTab && ["bookings", "favorites", "settings"].includes(rawTab)
+    rawTab &&
+    ["bookings", "favorites", "notifications", "settings"].includes(rawTab)
       ? rawTab
       : "bookings";
 
@@ -46,15 +57,51 @@ export function AccountDashboardClient({
     user,
     bookings,
     favorites,
+    refreshSession,
     updateUserProfile,
-    signOutDemo,
-    resetDemoAccount,
+    signOut,
+    clearLocalData,
   } = useTripistry();
+
+  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(
+    () => searchParams.get("booking")
+  );
+  const [notifications, setNotifications] = useState<UserNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  async function loadNotifications() {
+    try {
+      const res = await fetch("/api/notifications", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setNotifications(Array.isArray(data.notifications) ? data.notifications : []);
+      setUnreadCount(Number(data.unreadCount || 0));
+    } catch {
+      // Ignore transient network errors
+    }
+  }
+
+  useEffect(() => {
+    if (user.signedIn) {
+      void loadNotifications();
+    }
+  }, [user.signedIn]);
+
+  const selectedBooking: DemoBooking | null =
+    bookings.find((b) => b.id === selectedBookingId) || null;
 
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
   const [phone, setPhone] = useState(user.phone);
   const [city, setCity] = useState(user.city);
+  const [prevUserEmail, setPrevUserEmail] = useState(user.email);
+  if (prevUserEmail !== user.email) {
+    setPrevUserEmail(user.email);
+    setName(user.name);
+    setEmail(user.email);
+    setPhone(user.phone);
+    setCity(user.city);
+  }
   const [confirmReset, setConfirmReset] = useState(false);
 
   const savedStays = stays.filter((s) => favorites.includes(s.slug));
@@ -81,20 +128,20 @@ export function AccountDashboardClient({
           Sign In to View Your Goa Account
         </h2>
         <p className="text-[15px] text-[#666666]">
-          Access your local demo bookings, saved villas, and profile preferences.
+          Sign in to view your bookings, saved stays, and profile details.
         </p>
-        <div className="flex justify-center gap-3 pt-2">
+        <div className="flex flex-wrap justify-center gap-3 pt-2">
           <Link
             href="/login"
             className={buttonStyles({ variant: "primary", size: "md" })}
           >
-            Demo Sign In
+            Sign In
           </Link>
           <Link
-            href="/register"
+            href="/signup"
             className={buttonStyles({ variant: "outline", size: "md" })}
           >
-            Create Demo Account
+            Sign Up as a Customer
           </Link>
         </div>
       </div>
@@ -115,10 +162,34 @@ export function AccountDashboardClient({
             </p>
           </div>
         </div>
-        <Button variant="secondary" size="sm" onClick={signOutDemo}>
-          <LogOut className="h-4 w-4" />
-          Sign Out
-        </Button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {user.role === "HOST" ? (
+            <Link
+              href="/host-dashboard"
+              className={buttonStyles({ variant: "primary", size: "sm" })}
+            >
+              Tripistier Dashboard
+            </Link>
+          ) : user.role === "ADMIN" ? (
+            <Link
+              href="/admin-portal"
+              className={buttonStyles({ variant: "primary", size: "sm" })}
+            >
+              Admin Portal
+            </Link>
+          ) : (
+            <Link
+              href="/become-a-host"
+              className={buttonStyles({ variant: "outline", size: "sm" })}
+            >
+              Become a Tripistier
+            </Link>
+          )}
+          <Button variant="secondary" size="sm" onClick={signOut}>
+            <LogOut className="h-4 w-4" />
+            Sign Out
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-[#E8E7E2] pb-3">
@@ -133,6 +204,14 @@ export function AccountDashboardClient({
               id: "favorites",
               label: `Saved Wishlist (${favorites.length})`,
               icon: Heart,
+            },
+            {
+              id: "notifications",
+              label:
+                unreadCount > 0
+                  ? `Notifications (${unreadCount})`
+                  : "Notifications",
+              icon: Bell,
             },
             {
               id: "settings",
@@ -189,8 +268,23 @@ export function AccountDashboardClient({
                       Booked on {formatDateShort(bk.createdAt)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <Badge tone="success">{bk.status}</Badge>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <Badge
+                      tone={
+                        bk.paymentStatus === "paid"
+                          ? "success"
+                          : bk.paymentStatus === "failed"
+                          ? "danger"
+                          : bk.paymentStatus === "pending"
+                          ? "sand"
+                          : "blue"
+                      }
+                    >
+                      {(bk.paymentStatus || "paid").toUpperCase()}
+                    </Badge>
+                    <Badge tone={bk.status === "Cancelled" ? "danger" : "success"}>
+                      {bk.status}
+                    </Badge>
                     <span className="text-[18px] font-bold text-[#171717]">
                       {formatINR(bk.total)}
                     </span>
@@ -223,8 +317,121 @@ export function AccountDashboardClient({
                     </div>
                   ))}
                 </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E7E2] pt-3">
+                  <div className="text-[12px] text-[#666666]">
+                    {bk.paymentTransaction?.providerPaymentId
+                      ? `Razorpay ID: ${bk.paymentTransaction.providerPaymentId}`
+                      : `Gateway: ${(bk.paymentProvider || "Razorpay").toUpperCase()}`}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a
+                      href={`/api/bookings/${bk.id}/invoice`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={buttonStyles({ variant: "outline", size: "sm" })}
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Invoice PDF
+                    </a>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={() => setSelectedBookingId(bk.id)}
+                    >
+                      View Details
+                      {bk.status === "Completed" &&
+                      (bk.paymentStatus || "paid") === "paid" &&
+                      bk.items.some(
+                        (i) => !(bk.reviewedSlugs || []).includes(i.slug)
+                      )
+                        ? " & Review"
+                        : ""}
+                    </Button>
+                  </div>
+                </div>
               </div>
             ))
+          )}
+        </div>
+      )}
+
+      {tab === "notifications" && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[20px] font-semibold text-[#171717]">
+              Account Notifications
+            </h2>
+            {unreadCount > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  await fetch("/api/notifications", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ markAll: true }),
+                  });
+                  await loadNotifications();
+                }}
+              >
+                Mark all as read
+              </Button>
+            )}
+          </div>
+
+          {notifications.length === 0 ? (
+            <div className="rounded-[15px] border border-[#E8E7E2] bg-[#FAF9F5] p-8 text-center">
+              <p className="text-[15px] text-[#666666]">
+                No notifications yet. Booking, payment, and review alerts will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {notifications.map((n) => (
+                <div
+                  key={n.id}
+                  className={`flex flex-wrap items-start justify-between gap-3 rounded-[14px] border p-4 ${
+                    n.isRead
+                      ? "border-[#E8E7E2] bg-white"
+                      : "border-[#056CB9]/30 bg-[#EAF4FB]/40"
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <p className="text-[15px] font-semibold text-[#171717]">
+                        {n.title}
+                      </p>
+                      {!n.isRead && <Badge tone="blue">New</Badge>}
+                    </div>
+                    <p className="text-[14px] text-[#555555]">{n.message}</p>
+                    <p className="text-[12px] text-[#888888]">
+                      {formatDateShort(n.createdAt)}
+                    </p>
+                  </div>
+                  {n.link && (
+                    <Link
+                      href={n.link}
+                      onClick={async () => {
+                        if (!n.isRead) {
+                          await fetch("/api/notifications", {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ id: n.id }),
+                          });
+                          void loadNotifications();
+                        }
+                      }}
+                      className={buttonStyles({ variant: "outline", size: "sm" })}
+                    >
+                      Open
+                    </Link>
+                  )}
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}
@@ -314,11 +521,10 @@ export function AccountDashboardClient({
 
           <div className="lg:col-span-5 rounded-[16px] border border-[#D64545]/25 bg-[#FAF9F5] p-6 space-y-4 h-fit">
             <h2 className="text-[18px] font-semibold text-[#171717]">
-              Delete Account / Reset Local Data
+              Clear Local Browser Cache
             </h2>
             <p className="text-[14px] text-[#666666] leading-relaxed">
-              Clear your local browser cart, saved favorites, bookings, and demo
-              profile data stored on this device.
+              Clear your local cart and saved wishlist stored in this browser.
             </p>
             {!confirmReset ? (
               <Button
@@ -328,7 +534,7 @@ export function AccountDashboardClient({
                 onClick={() => setConfirmReset(true)}
               >
                 <Trash2 className="h-4 w-4" />
-                Delete Local Account Data
+                Clear Browser Data
               </Button>
             ) : (
               <div className="flex flex-wrap gap-2">
@@ -336,11 +542,11 @@ export function AccountDashboardClient({
                   variant="danger"
                   size="sm"
                   onClick={() => {
-                    resetDemoAccount();
+                    clearLocalData();
                     setConfirmReset(false);
                   }}
                 >
-                  Confirm Delete
+                  Confirm Clear
                 </Button>
                 <Button
                   variant="secondary"
@@ -353,6 +559,17 @@ export function AccountDashboardClient({
             )}
           </div>
         </div>
+      )}
+
+      {selectedBooking && (
+        <BookingDetailModal
+          booking={selectedBooking}
+          onCloseAction={() => setSelectedBookingId(null)}
+          onBookingUpdatedAction={async () => {
+            await refreshSession();
+            await loadNotifications();
+          }}
+        />
       )}
     </div>
   );

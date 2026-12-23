@@ -21,13 +21,38 @@ export function ContactClient({ info }: { info: ContactInfoProps }) {
   const [topic, setTopic] = useState("Goa Villa / Stay Concierge");
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) return;
-    setSent(true);
-    showToast("Inquiry saved in preview mode", "success");
-    setMessage("");
+    setError("");
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          topic,
+          message: message.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Unable to send inquiry right now.");
+        return;
+      }
+      setSent(true);
+      showToast("Inquiry sent to our Goa concierge team!", "success");
+      setMessage("");
+    } catch {
+      setError("Network error while sending inquiry.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -100,12 +125,19 @@ export function ContactClient({ info }: { info: ContactInfoProps }) {
               Send Us a Message
             </h2>
 
+            {error && (
+              <div className="rounded-[8px] border border-[#D64545]/30 bg-[#D64545]/10 px-4 py-3 text-[13px] font-medium text-[#D64545]">
+                {error}
+              </div>
+            )}
+
             {sent && (
               <div className="flex items-center gap-2.5 rounded-[10px] border border-[#23865A]/30 bg-[#23865A]/10 p-4 text-[14px] text-[#171717]">
                 <CheckCircle2 className="h-5 w-5 shrink-0 text-[#23865A]" />
                 <span>
-                  Thank you! Your inquiry preview has been recorded locally. For
-                  immediate assistance, call {info.phone}.
+                  Thank you! Your inquiry has been sent to our Anjuna concierge
+                  team and a confirmation has been emailed to you. For urgent
+                  assistance, call {info.phone}.
                 </span>
               </div>
             )}
@@ -148,8 +180,14 @@ export function ContactClient({ info }: { info: ContactInfoProps }) {
               required
             />
 
-            <Button type="submit" variant="primary" size="lg" fullWidth>
-              Send Inquiry
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              disabled={submitting}
+            >
+              {submitting ? "Sending Inquiry..." : "Send Inquiry"}
             </Button>
           </form>
         </div>

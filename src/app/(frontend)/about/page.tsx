@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { Compass, MapPin, ShieldCheck, Users } from "lucide-react";
 import { getPageBySlug, getSiteSettings } from "@/lib/cms";
 import { buttonStyles } from "@/components/ui/Button";
+import { hasLexicalContent, LexicalRichText } from "@/components/cms/LexicalRichText";
 
 export const metadata: Metadata = {
   title: "About Us — Tripistry Goa",
@@ -28,13 +29,17 @@ export default async function AboutPage() {
             <h1 className="text-[32px] sm:text-[42px] font-bold leading-tight tracking-tight text-[#171717]">
               {cmsPage?.title || "Goa Travel Designed From the Inside Out"}
             </h1>
-            <p className="text-[15px] leading-relaxed text-[#666666]">
-              Born in Anjuna &amp; Vagator, <strong>{settings.company}</strong>{" "}
-              bridges the gap between fragmented local bookings and luxury
-              hospitality. Instead of juggling dozens of unverified contacts for
-              villas, scooters, water sports, and yachts, Tripistry brings
-              personally vetted Goan hosts onto one transparent platform.
-            </p>
+            {hasLexicalContent(cmsPage?.content) ? (
+              <LexicalRichText content={cmsPage?.content} />
+            ) : (
+              <p className="text-[15px] leading-relaxed text-[#666666]">
+                Born in Anjuna &amp; Vagator, <strong>{settings.company}</strong>{" "}
+                bridges the gap between fragmented local bookings and luxury
+                hospitality. Instead of juggling dozens of unverified contacts
+                for villas, scooters, water sports, and yachts, Tripistry brings
+                personally vetted Goan hosts onto one transparent platform.
+              </p>
+            )}
             <div className="flex flex-wrap gap-3 pt-2">
               <Link
                 href="/stays"

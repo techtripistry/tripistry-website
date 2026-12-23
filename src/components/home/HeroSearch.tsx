@@ -17,6 +17,17 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { DatePicker } from "@/components/ui/date-picker";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { GuestBreakdownSelector } from "@/components/listings/GuestBreakdownSelector";
+import {
+  DEFAULT_GUEST_BREAKDOWN,
+  getPayingGuestCount,
+} from "@/lib/pricing";
+import type { GuestBreakdown } from "@/types";
 
 type ServiceType = "villas" | "hotels" | "experiences" | "rentals" | "store";
 
@@ -113,7 +124,7 @@ export function HeroSearch({
   const [stayCategory, setStayCategory] = useState("All");
   const [stayRegion, setStayRegion] = useState("All Goa");
   const [checkIn, setCheckIn] = useState("2026-12-26");
-  const [guests, setGuests] = useState("2");
+  const [guests, setGuests] = useState<GuestBreakdown>(DEFAULT_GUEST_BREAKDOWN);
 
   const [expCategory, setExpCategory] = useState("All Experiences");
   const [expRegion, setExpRegion] = useState("All Goa");
@@ -131,12 +142,18 @@ export function HeroSearch({
     setServiceType(next);
     if (next === "villas") {
       setStayCategory("All");
-      setGuests("4");
+      setGuests((prev) => ({ ...prev, adults: 4, children: 0 }));
     } else if (next === "hotels") {
       setStayCategory("All");
-      setGuests("2");
+      setGuests((prev) => ({ ...prev, adults: 2, children: 0 }));
     }
   }
+
+  const payingGuests = getPayingGuestCount(guests);
+  const guestButtonLabel =
+    guests.infants > 0
+      ? `${payingGuests} ${payingGuests === 1 ? "Guest" : "Guests"} + ${guests.infants} ${guests.infants === 1 ? "Infant" : "Infants"}`
+      : `${payingGuests} ${payingGuests === 1 ? "Guest" : "Guests"}`;
 
   function handleSearch(e: FormEvent) {
     e.preventDefault();
@@ -149,7 +166,7 @@ export function HeroSearch({
         params.set("group", serviceType);
       }
       if (stayRegion !== "All Goa") params.set("region", stayRegion);
-      if (guests) params.set("guests", guests);
+      params.set("guests", String(payingGuests));
       if (checkIn) params.set("checkIn", checkIn);
       const qs = params.toString();
       router.push(qs ? `/stays/?${qs}` : "/stays/");
@@ -211,14 +228,14 @@ export function HeroSearch({
         />
       </div>
 
-      <div className="tripistry-container relative z-10 py-14 sm:py-20 lg:py-24">
+      <div className="tripistry-container relative z-10 py-12 sm:py-20 lg:py-24">
         <div className="max-w-3xl">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/95 px-3.5 py-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#056CB9] shadow-xs">
-            <MapPin className="h-3.5 w-3.5" />
-            {heroBadge}
+          <span className="inline-flex max-w-full flex-wrap items-center gap-1.5 sm:gap-2 rounded-full bg-white/95 px-3 sm:px-3.5 py-1.5 text-[11px] sm:text-[12px] font-semibold uppercase tracking-wider text-[#056CB9] shadow-xs">
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
+            <span className="break-words">{heroBadge}</span>
           </span>
 
-          <h1 className="mt-5 text-[34px] sm:text-[46px] lg:text-[54px] font-bold leading-[1.12] tracking-tight text-white">
+          <h1 className="mt-5 text-[30px] sm:text-[46px] lg:text-[54px] font-bold leading-[1.12] tracking-tight text-white">
             {heroTitle}
           </h1>
 
@@ -227,13 +244,19 @@ export function HeroSearch({
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <a
-              href="#goa-reels"
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 text-[13px] font-semibold text-white backdrop-blur-xs transition-all duration-200 hover:bg-[#056CB9] hover:border-[#056CB9] active:scale-[0.98]"
+            <button
+              type="button"
+              suppressHydrationWarning
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent("tripistry:open-reels", { detail: { index: 0 } })
+                )
+              }
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 text-[13px] font-semibold text-white backdrop-blur-xs transition-all duration-200 hover:bg-[#056CB9] hover:border-[#056CB9] active:scale-[0.98] cursor-pointer"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               <span>{reelsButtonLabel}</span>
-            </a>
+            </button>
           </div>
         </div>
 
@@ -248,6 +271,7 @@ export function HeroSearch({
               <button
                 key={item.id}
                 type="button"
+                suppressHydrationWarning
                 role="tab"
                 aria-selected={serviceType === item.id}
                 onClick={() => handleTabSelect(item.id)}
@@ -283,6 +307,7 @@ export function HeroSearch({
                     )}
                     <select
                       id="hero-stay-style"
+                      suppressHydrationWarning
                       value={stayCategory}
                       onChange={(e) => setStayCategory(e.target.value)}
                       className="h-12 w-full rounded-[8px] border border-[#E8E7E2] bg-white pr-3.5 pl-10 text-[15px] text-[#171717] focus:border-[#056CB9] focus:outline-none focus:ring-2 focus:ring-[#056CB9]/15"
@@ -310,6 +335,7 @@ export function HeroSearch({
                     <MapPin className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#056CB9]" />
                     <select
                       id="hero-stay-region"
+                      suppressHydrationWarning
                       value={stayRegion}
                       onChange={(e) => setStayRegion(e.target.value)}
                       className="h-12 w-full rounded-[8px] border border-[#E8E7E2] bg-white pr-3.5 pl-10 text-[15px] text-[#171717] focus:border-[#056CB9] focus:outline-none focus:ring-2 focus:ring-[#056CB9]/15"
@@ -342,31 +368,30 @@ export function HeroSearch({
                   >
                     Guests
                   </label>
-                  <div className="relative">
-                    <Users className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#929292]" />
-                    <select
-                      id="hero-stay-guests"
-                      value={guests}
-                      onChange={(e) => setGuests(e.target.value)}
-                      className="h-12 w-full rounded-[8px] border border-[#E8E7E2] bg-white pr-3 pl-10 text-[15px] text-[#171717] focus:border-[#056CB9] focus:outline-none focus:ring-2 focus:ring-[#056CB9]/15"
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <button
+                        id="hero-stay-guests"
+                        type="button"
+                        suppressHydrationWarning
+                        className="flex h-12 w-full items-center gap-2.5 rounded-[8px] border border-[#E8E7E2] bg-white px-3.5 text-left text-[15px] text-[#171717] transition-colors hover:border-[#056CB9]/50 focus:border-[#056CB9] focus:outline-none focus:ring-2 focus:ring-[#056CB9]/15 cursor-pointer"
+                      >
+                        <Users className="h-4 w-4 shrink-0 text-[#929292]" />
+                        <span className="truncate">{guestButtonLabel}</span>
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="end"
+                      className="w-[min(300px,calc(100vw-2rem))] p-3"
                     >
-                      {serviceType === "villas" ? (
-                        <>
-                          <option value="2">2+ Guests</option>
-                          <option value="4">4+ Guests</option>
-                          <option value="6">6+ Guests</option>
-                          <option value="8">8+ Guests</option>
-                        </>
-                      ) : (
-                        <>
-                          <option value="1">1+ Guest</option>
-                          <option value="2">2+ Guests</option>
-                          <option value="3">3+ Guests</option>
-                          <option value="4">4+ Guests</option>
-                        </>
-                      )}
-                    </select>
-                  </div>
+                      <GuestBreakdownSelector
+                        value={guests}
+                        onChange={setGuests}
+                        maxPayingGuests={16}
+                        compact
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </>
             )}
@@ -384,6 +409,7 @@ export function HeroSearch({
                     <Compass className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#056CB9]" />
                     <select
                       id="hero-exp-category"
+                      suppressHydrationWarning
                       value={expCategory}
                       onChange={(e) => setExpCategory(e.target.value)}
                       className="h-12 w-full rounded-[8px] border border-[#E8E7E2] bg-white pr-3.5 pl-10 text-[15px] text-[#171717] focus:border-[#056CB9] focus:outline-none focus:ring-2 focus:ring-[#056CB9]/15"
@@ -408,6 +434,7 @@ export function HeroSearch({
                     <MapPin className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#056CB9]" />
                     <select
                       id="hero-exp-region"
+                      suppressHydrationWarning
                       value={expRegion}
                       onChange={(e) => setExpRegion(e.target.value)}
                       className="h-12 w-full rounded-[8px] border border-[#E8E7E2] bg-white pr-3.5 pl-10 text-[15px] text-[#171717] focus:border-[#056CB9] focus:outline-none focus:ring-2 focus:ring-[#056CB9]/15"
@@ -456,6 +483,7 @@ export function HeroSearch({
                     <Car className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#056CB9]" />
                     <select
                       id="hero-rental-category"
+                      suppressHydrationWarning
                       value={rentalCategory}
                       onChange={(e) => setRentalCategory(e.target.value)}
                       className="h-12 w-full rounded-[8px] border border-[#E8E7E2] bg-white pr-3.5 pl-10 text-[15px] text-[#171717] focus:border-[#056CB9] focus:outline-none focus:ring-2 focus:ring-[#056CB9]/15"
@@ -480,6 +508,7 @@ export function HeroSearch({
                     <MapPin className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#056CB9]" />
                     <select
                       id="hero-rental-region"
+                      suppressHydrationWarning
                       value={rentalRegion}
                       onChange={(e) => setRentalRegion(e.target.value)}
                       className="h-12 w-full rounded-[8px] border border-[#E8E7E2] bg-white pr-3.5 pl-10 text-[15px] text-[#171717] focus:border-[#056CB9] focus:outline-none focus:ring-2 focus:ring-[#056CB9]/15"
@@ -519,6 +548,7 @@ export function HeroSearch({
                     <ShoppingBag className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#056CB9]" />
                     <select
                       id="hero-store-category"
+                      suppressHydrationWarning
                       value={storeCategory}
                       onChange={(e) => setStoreCategory(e.target.value)}
                       className="h-12 w-full rounded-[8px] border border-[#E8E7E2] bg-white pr-3.5 pl-10 text-[15px] text-[#171717] focus:border-[#056CB9] focus:outline-none focus:ring-2 focus:ring-[#056CB9]/15"

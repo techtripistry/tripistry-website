@@ -10,7 +10,12 @@ import {
 } from "@/lib/cms";
 import { Badge } from "@/components/ui/Badge";
 import { ExperienceBookingWidget } from "@/components/listings/BookingWidgets";
+import { ListingMediaGallery } from "@/components/listings/ListingMediaGallery";
+import { ListingReviewsSection } from "@/components/listings/ListingReviewsSection";
 import { GoaListingsMap } from "@/components/map/GoaListingsMap";
+import { getListingReviews } from "@/lib/reviews";
+
+export const dynamic = "force-dynamic";
 
 export async function generateStaticParams() {
   const experiences = await getPublishedExperiences();
@@ -40,7 +45,14 @@ export default async function ExperienceDetailPage({
   const experience = await getExperienceBySlug(slug);
   if (!experience) notFound();
 
-  const host = await getHostByIdOrSlug(experience.hostId);
+  const [host, reviewData] = await Promise.all([
+    getHostByIdOrSlug(experience.hostId),
+    getListingReviews(experience.slug),
+  ]);
+  const displayRating =
+    reviewData.reviewCount > 0 ? reviewData.averageRating : experience.rating;
+  const displayReviewCount =
+    reviewData.reviewCount > 0 ? reviewData.reviewCount : experience.reviewCount;
 
   return (
     <section className="py-10 md:py-14">
@@ -81,38 +93,19 @@ export default async function ExperienceDetailPage({
           </span>
           <span className="inline-flex items-center gap-1 font-medium text-[#171717]">
             <Star className="h-4 w-4 fill-[#056CB9] text-[#056CB9]" />
-            {experience.rating.toFixed(2)} ({experience.reviewCount})
+            {displayRating > 0 && displayReviewCount > 0
+              ? `${displayRating.toFixed(2)} (${displayReviewCount})`
+              : "No rating"}
           </span>
         </div>
 
-        <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-12">
-          <div className="relative aspect-[16/10] overflow-hidden rounded-[16px] md:col-span-8 bg-[#FAF9F5]">
-            <Image
-              src={experience.gallery[0] || experience.image}
-              alt={experience.title}
-              fill
-              priority
-              sizes="(max-width: 768px) 100vw, 66vw"
-              className="object-cover"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4 md:col-span-4 md:grid-cols-1">
-            {experience.gallery.slice(1, 3).map((img, idx) => (
-              <div
-                key={`${img}-${idx}`}
-                className="relative aspect-[16/10] overflow-hidden rounded-[16px] bg-[#FAF9F5]"
-              >
-                <Image
-                  src={img}
-                  alt={`${experience.title} photo ${idx + 2}`}
-                  fill
-                  sizes="(max-width: 768px) 50vw, 33vw"
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
+        <ListingMediaGallery
+          media={[experience.image, ...(experience.gallery || [])].map((url) => ({
+            url,
+            title: experience.fileTitles?.[url],
+          }))}
+          title={experience.title}
+        />
 
         <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-8 space-y-8">
@@ -219,7 +212,7 @@ export default async function ExperienceDetailPage({
                   </div>
                   <div>
                     <p className="text-[12px] font-semibold uppercase tracking-wider text-[#056CB9]">
-                      Experience Host
+                      Experience Tripistier
                     </p>
                     <h3 className="text-[17px] font-semibold text-[#171717]">
                       {host.name}
@@ -231,10 +224,16 @@ export default async function ExperienceDetailPage({
                   href={`/hosts/${host.slug}`}
                   className="text-[14px] font-semibold text-[#056CB9] hover:underline shrink-0"
                 >
-                  View Host Profile →
+                  View Tripistier Profile →
                 </Link>
               </div>
             )}
+
+            <ListingReviewsSection
+              reviews={reviewData.reviews}
+              averageRating={reviewData.averageRating}
+              reviewCount={reviewData.reviewCount}
+            />
           </div>
 
           <div className="lg:col-span-4">

@@ -62,8 +62,14 @@ export function StayCard({ stay }: { stay: Stay }) {
           </span>
           <span className="inline-flex items-center gap-1 shrink-0 text-[#171717]">
             <Star className="h-3.5 w-3.5 fill-[#056CB9] text-[#056CB9]" />
-            {stay.rating.toFixed(2)}
-            <span className="text-[#929292]">({stay.reviewCount})</span>
+            {stay.rating > 0 && stay.reviewCount > 0 ? (
+              <>
+                {stay.rating.toFixed(2)}
+                <span className="text-[#929292]">({stay.reviewCount})</span>
+              </>
+            ) : (
+              <span className="text-[#929292]">No rating</span>
+            )}
           </span>
         </div>
 
@@ -89,11 +95,9 @@ export function StayCard({ stay }: { stay: Stay }) {
             </span>
             <span className="text-[13px] text-[#666666]"> / night</span>
           </div>
-          {stay.instantBook ? (
-            <Badge tone="blue">Instant Book</Badge>
-          ) : (
-            <Badge tone="neutral">On Request</Badge>
-          )}
+          <span className="inline-block text-[13px] font-semibold text-[#056CB9] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:underline">
+            View details
+          </span>
         </div>
       </Link>
     </Card>
@@ -149,7 +153,11 @@ export function ExperienceCard({ experience }: { experience: Experience }) {
           </span>
           <span className="inline-flex items-center gap-1 shrink-0 text-[#171717]">
             <Star className="h-3.5 w-3.5 fill-[#056CB9] text-[#056CB9]" />
-            {experience.rating.toFixed(2)}
+            {experience.rating > 0 && experience.reviewCount > 0 ? (
+              experience.rating.toFixed(2)
+            ) : (
+              <span className="text-[#929292]">No rating</span>
+            )}
           </span>
         </div>
 
@@ -209,7 +217,11 @@ export function RentalCard({ rental }: { rental: Rental }) {
           </span>
           <span className="inline-flex items-center gap-1 shrink-0 text-[#171717]">
             <Star className="h-3.5 w-3.5 fill-[#056CB9] text-[#056CB9]" />
-            {rental.rating.toFixed(2)}
+            {rental.rating > 0 && rental.reviewCount > 0 ? (
+              rental.rating.toFixed(2)
+            ) : (
+              <span className="text-[#929292]">No rating</span>
+            )}
           </span>
         </div>
 
@@ -263,7 +275,11 @@ export function StoreCard({ product }: { product: StoreProduct }) {
           <span className="truncate">{product.origin}</span>
           <span className="inline-flex items-center gap-1 shrink-0 font-medium text-[#171717]">
             <Star className="h-3.5 w-3.5 fill-[#056CB9] text-[#056CB9]" />
-            {product.rating.toFixed(2)}
+            {product.rating > 0 && product.reviewCount > 0 ? (
+              product.rating.toFixed(2)
+            ) : (
+              <span className="text-[#929292]">No rating</span>
+            )}
           </span>
         </div>
 
@@ -333,7 +349,7 @@ export function HostCard({ host }: { host: Host }) {
             {host.verified && (
               <BadgeCheck
                 className="h-4 w-4 shrink-0 text-[#056CB9]"
-                aria-label="Verified Goa Host"
+                aria-label="Verified Goa Tripistier"
               />
             )}
           </div>
@@ -346,12 +362,12 @@ export function HostCard({ host }: { host: Host }) {
         </div>
       </div>
 
-      <p className="mt-4 text-[14px] leading-relaxed text-[#666666] line-clamp-3">
+      <p className="mt-4 min-h-[66px] text-[14px] leading-relaxed text-[#666666] line-clamp-3">
         {host.bio}
       </p>
 
-      <div className="mt-4 mb-5 flex flex-wrap gap-1.5">
-        {host.specialties.map((spec) => (
+      <div className="mt-4 mb-5 flex flex-wrap gap-1.5 min-h-[54px] content-start">
+        {host.specialties.slice(0, 4).map((spec) => (
           <Badge key={spec} tone="neutral">
             {spec}
           </Badge>
@@ -361,7 +377,11 @@ export function HostCard({ host }: { host: Host }) {
       <div className="mt-auto flex items-center justify-between border-t border-[#E8E7E2] pt-3.5 text-[13px]">
         <span className="inline-flex items-center gap-1 font-medium text-[#171717]">
           <Star className="h-3.5 w-3.5 fill-[#056CB9] text-[#056CB9]" />
-          {host.rating.toFixed(2)} ({host.reviewCount})
+          {host.rating > 0 && host.reviewCount > 0 ? (
+            `${host.rating.toFixed(2)} (${host.reviewCount})`
+          ) : (
+            <span className="text-[#929292]">No rating</span>
+          )}
         </span>
         <Link
           href={`/hosts/${host.slug}`}

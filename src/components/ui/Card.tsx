@@ -22,6 +22,61 @@ export function Card({ className, hoverable = true, children }: CardProps) {
   );
 }
 
+export function CardHeader({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cn("flex flex-col space-y-1 p-5 pb-2", className)}>
+      {children}
+    </div>
+  );
+}
+
+export function CardTitle({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <h3
+      className={cn(
+        "text-[16px] font-bold leading-none tracking-tight text-[#171717]",
+        className
+      )}
+    >
+      {children}
+    </h3>
+  );
+}
+
+export function CardDescription({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <p className={cn("text-[12px] text-[#666666]", className)}>{children}</p>
+  );
+}
+
+export function CardContent({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return <div className={cn("p-5 pt-2", className)}>{children}</div>;
+}
+
 export function Skeleton({ className }: { className?: string }) {
   return (
     <div

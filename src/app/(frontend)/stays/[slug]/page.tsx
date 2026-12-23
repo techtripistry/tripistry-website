@@ -10,7 +10,12 @@ import {
 } from "@/lib/cms";
 import { Badge } from "@/components/ui/Badge";
 import { StayBookingWidget } from "@/components/listings/BookingWidgets";
+import { ListingMediaGallery } from "@/components/listings/ListingMediaGallery";
+import { ListingReviewsSection } from "@/components/listings/ListingReviewsSection";
 import { GoaListingsMap } from "@/components/map/GoaListingsMap";
+import { getListingReviews } from "@/lib/reviews";
+
+export const dynamic = "force-dynamic";
 
 export async function generateStaticParams() {
   const stays = await getPublishedStays();
@@ -40,7 +45,14 @@ export default async function StayDetailPage({
   const stay = await getStayBySlug(slug);
   if (!stay) notFound();
 
-  const host = await getHostByIdOrSlug(stay.hostId);
+  const [host, reviewData] = await Promise.all([
+    getHostByIdOrSlug(stay.hostId),
+    getListingReviews(stay.slug),
+  ]);
+  const displayRating =
+    reviewData.reviewCount > 0 ? reviewData.averageRating : stay.rating;
+  const displayReviewCount =
+    reviewData.reviewCount > 0 ? reviewData.reviewCount : stay.reviewCount;
 
   return (
     <section className="py-10 md:py-14">
@@ -73,41 +85,22 @@ export default async function StayDetailPage({
               </span>
               <span className="inline-flex items-center gap-1 font-medium text-[#171717]">
                 <Star className="h-4 w-4 fill-[#056CB9] text-[#056CB9]" />
-                {stay.rating.toFixed(2)} ({stay.reviewCount} reviews)
+                {displayRating > 0 && displayReviewCount > 0
+                  ? `${displayRating.toFixed(2)} (${displayReviewCount} reviews)`
+                  : "No rating"}
               </span>
             </div>
           </div>
         </div>
 
         {/* Gallery */}
-        <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-12">
-          <div className="relative aspect-[16/10] overflow-hidden rounded-[16px] md:col-span-8 bg-[#FAF9F5]">
-            <Image
-              src={stay.gallery[0] || stay.image}
-              alt={stay.title}
-              fill
-              priority
-              sizes="(max-width: 768px) 100vw, 66vw"
-              className="object-cover"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4 md:col-span-4 md:grid-cols-1">
-            {stay.gallery.slice(1, 3).map((img, idx) => (
-              <div
-                key={`${img}-${idx}`}
-                className="relative aspect-[16/10] overflow-hidden rounded-[16px] bg-[#FAF9F5]"
-              >
-                <Image
-                  src={img}
-                  alt={`${stay.title} view ${idx + 2}`}
-                  fill
-                  sizes="(max-width: 768px) 50vw, 33vw"
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
+        <ListingMediaGallery
+          media={[stay.image, ...(stay.gallery || [])].map((url) => ({
+            url,
+            title: stay.fileTitles?.[url],
+          }))}
+          title={stay.title}
+        />
 
         {/* Details & Booking Widget */}
         <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
@@ -204,7 +197,7 @@ export default async function StayDetailPage({
                   </div>
                   <div>
                     <p className="text-[12px] font-semibold uppercase tracking-wider text-[#056CB9]">
-                      Hosted by
+                      Tripistier
                     </p>
                     <h3 className="text-[17px] font-semibold text-[#171717]">
                       {host.name}
@@ -218,10 +211,16 @@ export default async function StayDetailPage({
                   href={`/hosts/${host.slug}`}
                   className="text-[14px] font-semibold text-[#056CB9] hover:underline shrink-0"
                 >
-                  View Host Profile →
+                  View Tripistier Profile →
                 </Link>
               </div>
             )}
+
+            <ListingReviewsSection
+              reviews={reviewData.reviews}
+              averageRating={reviewData.averageRating}
+              reviewCount={reviewData.reviewCount}
+            />
           </div>
 
           <div className="lg:col-span-4">

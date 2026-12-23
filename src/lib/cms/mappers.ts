@@ -247,6 +247,27 @@ export function mapBlogDoc(doc: any): BlogPost {
   };
 }
 
+export function sanitizeInternalHref(
+  rawHref: unknown,
+  fallback = "/experiences"
+): string {
+  const value = typeof rawHref === "string" ? rawHref.trim() : "";
+  if (!value) return fallback;
+  if (value.startsWith("/") || value.startsWith("#")) return value;
+  try {
+    const parsed = new URL(value);
+    if (
+      parsed.hostname === "tripistry.in" ||
+      parsed.hostname.endsWith(".tripistry.in")
+    ) {
+      return fallback;
+    }
+    return value;
+  } catch {
+    return fallback;
+  }
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function mapReelDoc(doc: any): GoaReel {
   const uploadedVideo = resolveMediaUrl(doc.video, "original", "");
@@ -271,7 +292,7 @@ export function mapReelDoc(doc: any): GoaReel {
     image,
     videoUrl,
     ctaLabel: String(doc.ctaLabel || "Explore"),
-    ctaHref: String(doc.ctaHref || "/experiences"),
+    ctaHref: sanitizeInternalHref(doc.ctaHref, "/experiences"),
   };
 }
 
@@ -280,9 +301,9 @@ export function mapExploreDoc(doc: any): ExploreGoaExperienceItem {
   return {
     title: String(doc.title),
     description: String(doc.description || ""),
-    href: String(doc.href || "/experiences"),
+    href: sanitizeInternalHref(doc.href, "/experiences"),
     image: resolveMediaUrl(doc.image, "card", "/images/hero-goa.jpg"),
-    external: Boolean(doc.external),
+    external: false,
   };
 }
 
@@ -291,11 +312,11 @@ export function mapNavItems(items: any[] | null | undefined): NavItem[] {
   if (!Array.isArray(items)) return [];
   return items.map((item) => ({
     label: String(item.label || ""),
-    href: String(item.href || "/"),
+    href: sanitizeInternalHref(item.href, "/"),
     children: Array.isArray(item.children) && item.children.length > 0
       ? item.children.map((sub: { label?: string; href?: string; description?: string }) => ({
           label: String(sub.label || ""),
-          href: String(sub.href || "/"),
+          href: sanitizeInternalHref(sub.href, "/"),
           description: String(sub.description || ""),
         }))
       : undefined,

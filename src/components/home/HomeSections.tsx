@@ -339,21 +339,21 @@ export function HomeSections({
         </section>
       )}
 
-      {/* 7.7 Meet Our Hosts */}
+      {/* 7.7 Meet Our Tripistiers */}
       {hostsSection.enabled && (
         <section className="py-12 md:py-16 lg:py-20 bg-[#FAF9F5] border-y border-[#E8E7E2]">
           <div className="tripistry-container">
             <SectionHeader
-              eyebrow={hostsSection.eyebrow}
-              title={hostsSection.title}
-              description={hostsSection.description}
-              actionLabel={hostsSection.actionLabel}
+              eyebrow={hostsSection.eyebrow?.replace(/\bHosts\b/g, "Tripistiers").replace(/\bHost\b/g, "Tripistier")}
+              title={hostsSection.title.replace(/\bHosts\b/g, "Tripistiers").replace(/\bHost\b/g, "Tripistier")}
+              description={hostsSection.description?.replace(/\bhosts\b/g, "tripistiers").replace(/\bhost\b/g, "tripistier")}
+              actionLabel={hostsSection.actionLabel?.replace(/\bHosts\b/g, "Tripistiers").replace(/\bHost\b/g, "Tripistier")}
               actionHref={hostsSection.actionHref}
             />
 
             <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {hosts.map((host, idx) => (
-                <Reveal key={host.id} delayMs={idx * 35}>
+              {hosts.slice(0, 4).map((host, idx) => (
+                <Reveal key={host.id} delayMs={idx * 35} className="h-full">
                   <HostCard host={host} />
                 </Reveal>
               ))}
@@ -431,7 +431,7 @@ export function HomeSections({
         </section>
       )}
 
-      {/* 7.10 Host Recruitment CTA */}
+      {/* 7.10 Tripistier Recruitment CTA */}
       {hostCta.enabled && (
         <section className="pb-14 md:pb-20 bg-white">
           <div className="tripistry-container">
@@ -440,14 +440,14 @@ export function HomeSections({
                 <div className="max-w-2xl">
                   {hostCta.eyebrow && (
                     <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#056CB9]">
-                      {hostCta.eyebrow}
+                      {hostCta.eyebrow.replace(/\bHosts\b/g, "Tripistiers").replace(/\bHost\b/g, "Tripistier")}
                     </span>
                   )}
                   <h2 className="mt-2 text-[26px] sm:text-[32px] font-bold leading-tight text-[#171717]">
-                    {hostCta.title}
+                    {hostCta.title.replace(/\bHosts\b/g, "Tripistiers").replace(/\bHost\b/g, "Tripistier")}
                   </h2>
                   <p className="mt-2.5 text-[15px] leading-relaxed text-[#666666]">
-                    {hostCta.description}
+                    {hostCta.description.replace(/\bhosts\b/g, "tripistiers").replace(/\bhost\b/g, "tripistier")}
                   </p>
                 </div>
                 <Link
@@ -458,7 +458,7 @@ export function HomeSections({
                     className: "shrink-0",
                   })}
                 >
-                  {hostCta.actionLabel || "Join Earners Club"}
+                  {(hostCta.actionLabel || "Become a Tripistier").replace(/\bHosts\b/g, "Tripistiers").replace(/\bHost\b/g, "Tripistier")}
                 </Link>
               </div>
             </Reveal>

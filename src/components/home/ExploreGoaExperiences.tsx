@@ -86,24 +86,11 @@ export function ExploreGoaExperiences({
               </>
             );
 
-            if (item.external) {
-              return (
-                <Reveal key={item.title} delayMs={(idx % 3) * 35}>
-                  <a
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={cardClasses}
-                  >
-                    {content}
-                  </a>
-                </Reveal>
-              );
-            }
+            const safeHref = item.href.startsWith("/") ? item.href : "/experiences";
 
             return (
               <Reveal key={item.title} delayMs={(idx % 3) * 35}>
-                <Link href={item.href} className={cardClasses}>
+                <Link href={safeHref} className={cardClasses}>
                   {content}
                 </Link>
               </Reveal>

@@ -12,10 +12,6 @@ const nextConfig: NextConfig = {
         hostname: "**.r2.dev",
       },
       {
-        protocol: "https",
-        hostname: "**.tripistry.in",
-      },
-      {
         protocol: "http",
         hostname: "localhost",
       },

@@ -62,6 +62,7 @@ export function Button({
   return (
     <button
       type={type}
+      suppressHydrationWarning
       className={buttonStyles({ variant, size, fullWidth, className })}
       {...props}
     >

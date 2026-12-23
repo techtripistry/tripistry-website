@@ -6,7 +6,7 @@ import { buttonStyles } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 
 export const metadata: Metadata = {
-  title: "Meet Our Goa Hosts — Verified Local Curators",
+  title: "Meet Our Goa Tripistiers — Verified Local Curators",
   description:
     "Connect with Tripistry's verified Goa villa curators, licensed yacht skippers, adventure partners, and Panjim heritage storytellers.",
 };
@@ -26,11 +26,11 @@ export default async function HostsPage() {
               {page?.heroEyebrow || "Tripistry Community"}
             </span>
             <h1 className="mt-1.5 text-[32px] sm:text-[40px] font-bold tracking-tight text-[#171717]">
-              {page?.title || "Meet Our Verified Goa Hosts"}
+              {(page?.title || "Meet Our Verified Goa Tripistiers").replace(/\bHosts\b/g, "Tripistiers").replace(/\bHost\b/g, "Tripistier")}
             </h1>
             <p className="mt-2.5 text-[15px] text-[#666666] leading-relaxed">
-              {page?.heroSubtitle ||
-                "Every Tripistry host is locally vetted in Goa—bringing trusted hospitality, certified marine safety, and insider neighborhood knowledge."}
+              {(page?.heroSubtitle ||
+                "Every Tripistry tripistier is locally vetted in Goa—bringing trusted hospitality, certified marine safety, and insider neighborhood knowledge.").replace(/\bhosts\b/g, "tripistiers").replace(/\bhost\b/g, "tripistier")}
             </p>
           </div>
 

@@ -113,8 +113,8 @@ export function createGeoLocationField(required = true): Field {
             name: "lat",
             type: "number",
             required,
-            min: 14.5,
-            max: 16.0,
+            min: -90,
+            max: 90,
             admin: {
               width: "50%",
               step: 0.0001,
@@ -124,8 +124,8 @@ export function createGeoLocationField(required = true): Field {
             name: "lng",
             type: "number",
             required,
-            min: 73.4,
-            max: 74.6,
+            min: -180,
+            max: 180,
             admin: {
               width: "50%",
               step: 0.0001,
@@ -291,6 +291,12 @@ export function isSafeHref(val: string | null | undefined): string | true {
   if (val.startsWith("/")) return true;
   try {
     const parsed = new URL(val);
+    if (
+      parsed.hostname === "tripistry.in" ||
+      parsed.hostname.endsWith(".tripistry.in")
+    ) {
+      return "External links to tripistry.in are disabled. Use an internal route starting with '/'.";
+    }
     if (parsed.protocol === "https:" || parsed.protocol === "http:") {
       return true;
     }

@@ -98,20 +98,21 @@ export function Header({
   }, [mobileOpen]);
 
   return (
-    <header
-      ref={headerRef}
-      className={cn(
-        "sticky top-0 z-40 border-b border-[#E8E7E2] bg-white/95 backdrop-blur-xs transition-shadow duration-200",
-        scrolled
-          ? "shadow-[0_6px_20px_rgba(23,23,23,0.07)]"
-          : "shadow-[0_2px_12px_rgba(23,23,23,0.03)]"
-      )}
-    >
-      <div className="tripistry-container flex h-[72px] items-center justify-between gap-4">
+    <>
+      <header
+        ref={headerRef}
+        className={cn(
+          "sticky top-0 z-40 w-full overflow-x-clip border-b border-[#E8E7E2] bg-white/95 backdrop-blur-xs transition-shadow duration-200",
+          scrolled
+            ? "shadow-[0_6px_20px_rgba(23,23,23,0.07)]"
+            : "shadow-[0_2px_12px_rgba(23,23,23,0.03)]"
+        )}
+      >
+      <div className="tripistry-container flex h-[68px] sm:h-[72px] items-center justify-between gap-2 sm:gap-4">
         {/* Logo */}
         <Link
           href="/"
-          className="flex items-center shrink-0 group"
+          className="flex items-center shrink-0 min-w-0 group"
           aria-label="Tripistry Goa Home"
         >
           <Image
@@ -120,14 +121,14 @@ export function Header({
             width={160}
             height={50}
             priority
-            className="h-9 sm:h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+            className="h-8 sm:h-10 w-auto max-w-[132px] sm:max-w-none object-contain transition-transform duration-200 group-hover:scale-[1.02]"
           />
         </Link>
 
         {/* Desktop Nav */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-1"
+          className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0"
         >
           {navItems.map((item) => {
             const cleanPath =
@@ -150,7 +151,7 @@ export function Header({
                   key={item.label}
                   href={item.href}
                   className={cn(
-                    "rounded-[8px] px-3 py-2 text-[14px] font-medium transition-colors duration-150",
+                    "whitespace-nowrap shrink-0 rounded-[8px] px-2 xl:px-2.5 py-2 text-[13px] xl:text-[14px] font-medium transition-colors duration-150",
                     isActive
                       ? "bg-[#EAF4FB] text-[#056CB9]"
                       : "text-[#171717] hover:bg-[#FAF9F5] hover:text-[#056CB9]"
@@ -168,11 +169,11 @@ export function Header({
                 onMouseEnter={() => setOpenDropdown(item.label)}
                 onMouseLeave={() => setOpenDropdown(null)}
               >
-                <div className="flex items-center">
+                <div className="flex items-center shrink-0">
                   <Link
                     href={item.href}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-[8px] px-3 py-2 text-[14px] font-medium transition-colors duration-150",
+                      "inline-flex items-center gap-1 whitespace-nowrap rounded-[8px] px-2 xl:px-2.5 py-2 text-[13px] xl:text-[14px] font-medium transition-colors duration-150",
                       isActive || isOpen
                         ? "bg-[#EAF4FB] text-[#056CB9]"
                         : "text-[#171717] hover:bg-[#FAF9F5] hover:text-[#056CB9]"
@@ -241,16 +242,40 @@ export function Header({
 
         {/* Right Utility Actions */}
         <div className="flex items-center gap-2 shrink-0">
-          <Link
-            href="/become-a-host"
-            className={buttonStyles({
-              variant: "primary",
-              size: "sm",
-              className: "hidden md:inline-flex h-10 px-3.5",
-            })}
-          >
-            Become a Host
-          </Link>
+          {hydrated && user.signedIn && user.role === "HOST" ? (
+            <Link
+              href="/host-dashboard"
+              className={buttonStyles({
+                variant: "primary",
+                size: "sm",
+                className: "hidden md:inline-flex h-10 px-3 xl:px-3.5 whitespace-nowrap",
+              })}
+            >
+              Tripistier Dashboard
+            </Link>
+          ) : hydrated && user.signedIn && user.role === "ADMIN" ? (
+            <Link
+              href="/admin-portal"
+              className={buttonStyles({
+                variant: "primary",
+                size: "sm",
+                className: "hidden md:inline-flex h-10 px-3 xl:px-3.5 whitespace-nowrap",
+              })}
+            >
+              Admin Portal
+            </Link>
+          ) : (
+            <Link
+              href="/become-a-host"
+              className={buttonStyles({
+                variant: "primary",
+                size: "sm",
+                className: "hidden md:inline-flex h-10 px-3 xl:px-3.5 whitespace-nowrap",
+              })}
+            >
+              Become a Tripistier
+            </Link>
+          )}
 
           <Link
             href="/account/?tab=favorites"
@@ -309,6 +334,7 @@ export function Header({
           </button>
         </div>
       </div>
+      </header>
 
       {/* Mobile Slide-In Navigation Drawer */}
       {mobileOpen && (
@@ -320,9 +346,9 @@ export function Header({
           />
           <aside
             aria-label="Mobile navigation drawer"
-            className="animate-drawer-in fixed top-0 right-0 flex h-full w-full max-w-[340px] flex-col bg-white shadow-2xl"
+            className="animate-drawer-in fixed inset-y-0 right-0 flex h-[100dvh] w-full max-w-[340px] flex-col bg-white shadow-2xl"
           >
-            <div className="flex h-[72px] items-center justify-between border-b border-[#E8E7E2] px-5">
+            <div className="flex h-[68px] sm:h-[72px] shrink-0 items-center justify-between border-b border-[#E8E7E2] px-5">
               <Link
                 href="/"
                 onClick={() => setMobileOpen(false)}
@@ -330,8 +356,8 @@ export function Header({
                 aria-label="Tripistry Goa Home"
               >
                 <Image
-                  src="/images/logo.png"
-                  alt="Tripistry Private Limited"
+                  src={logoUrl}
+                  alt={companyName}
                   width={144}
                   height={45}
                   className="h-8.5 w-auto object-contain"
@@ -347,7 +373,7 @@ export function Header({
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 space-y-1">
               {navItems.map((item) => {
                 const hasChildren = Boolean(item.children?.length);
                 const isExpanded = expandedMobileGroup === item.label;
@@ -426,7 +452,7 @@ export function Header({
               })}
             </div>
 
-            <div className="border-t border-[#E8E7E2] bg-[#FAF9F5] p-4 space-y-2.5">
+            <div className="shrink-0 border-t border-[#E8E7E2] bg-[#FAF9F5] p-4 space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5">
                 <Link
                   href="/account/?tab=favorites"
@@ -445,21 +471,47 @@ export function Header({
                   <span>{hydrated && user.signedIn ? "Account" : "Sign In"}</span>
                 </Link>
               </div>
-              <Link
-                href="/become-a-host"
-                onClick={() => setMobileOpen(false)}
-                className={buttonStyles({
-                  variant: "primary",
-                  size: "md",
-                  fullWidth: true,
-                })}
-              >
-                Become a Host
-              </Link>
+              {hydrated && user.signedIn && user.role === "HOST" ? (
+                <Link
+                  href="/host-dashboard"
+                  onClick={() => setMobileOpen(false)}
+                  className={buttonStyles({
+                    variant: "primary",
+                    size: "md",
+                    fullWidth: true,
+                  })}
+                >
+                  Tripistier Dashboard
+                </Link>
+              ) : hydrated && user.signedIn && user.role === "ADMIN" ? (
+                <Link
+                  href="/admin-portal"
+                  onClick={() => setMobileOpen(false)}
+                  className={buttonStyles({
+                    variant: "primary",
+                    size: "md",
+                    fullWidth: true,
+                  })}
+                >
+                  Admin Portal
+                </Link>
+              ) : (
+                <Link
+                  href="/become-a-host"
+                  onClick={() => setMobileOpen(false)}
+                  className={buttonStyles({
+                    variant: "primary",
+                    size: "md",
+                    fullWidth: true,
+                  })}
+                >
+                  Become a Tripistier
+                </Link>
+              )}
             </div>
           </aside>
         </div>
       )}
-    </header>
+    </>
   );
 }

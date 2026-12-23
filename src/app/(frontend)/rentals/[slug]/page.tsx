@@ -6,6 +6,11 @@ import { Check, MapPin, Shield, Star, Users } from "lucide-react";
 import { getPublishedRentals, getRentalBySlug } from "@/lib/cms";
 import { Badge } from "@/components/ui/Badge";
 import { RentalBookingWidget } from "@/components/listings/BookingWidgets";
+import { ListingMediaGallery } from "@/components/listings/ListingMediaGallery";
+import { ListingReviewsSection } from "@/components/listings/ListingReviewsSection";
+import { getListingReviews } from "@/lib/reviews";
+
+export const dynamic = "force-dynamic";
 
 export async function generateStaticParams() {
   const rentals = await getPublishedRentals();
@@ -34,6 +39,12 @@ export default async function RentalDetailPage({
   const { slug } = await params;
   const rental = await getRentalBySlug(slug);
   if (!rental) notFound();
+
+  const reviewData = await getListingReviews(rental.slug);
+  const displayRating =
+    reviewData.reviewCount > 0 ? reviewData.averageRating : rental.rating;
+  const displayReviewCount =
+    reviewData.reviewCount > 0 ? reviewData.reviewCount : rental.reviewCount;
 
   return (
     <section className="py-10 md:py-14">
@@ -70,38 +81,19 @@ export default async function RentalDetailPage({
           </span>
           <span className="inline-flex items-center gap-1 font-medium text-[#171717]">
             <Star className="h-4 w-4 fill-[#056CB9] text-[#056CB9]" />
-            {rental.rating.toFixed(2)} ({rental.reviewCount})
+            {displayRating > 0 && displayReviewCount > 0
+              ? `${displayRating.toFixed(2)} (${displayReviewCount})`
+              : "No rating"}
           </span>
         </div>
 
-        <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-12">
-          <div className="relative aspect-[16/10] overflow-hidden rounded-[16px] md:col-span-8 bg-[#FAF9F5]">
-            <Image
-              src={rental.gallery[0] || rental.image}
-              alt={rental.title}
-              fill
-              priority
-              sizes="(max-width: 768px) 100vw, 66vw"
-              className="object-cover"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4 md:col-span-4 md:grid-cols-1">
-            {rental.gallery.slice(1, 3).map((img, idx) => (
-              <div
-                key={`${img}-${idx}`}
-                className="relative aspect-[16/10] overflow-hidden rounded-[16px] bg-[#FAF9F5]"
-              >
-                <Image
-                  src={img}
-                  alt={`${rental.title} view ${idx + 2}`}
-                  fill
-                  sizes="(max-width: 768px) 50vw, 33vw"
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
+        <ListingMediaGallery
+          media={[rental.image, ...(rental.gallery || [])].map((url) => ({
+            url,
+            title: rental.fileTitles?.[url],
+          }))}
+          title={rental.title}
+        />
 
         <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-8 space-y-8">
@@ -148,6 +140,12 @@ export default async function RentalDetailPage({
                 </p>
               </div>
             </div>
+
+            <ListingReviewsSection
+              reviews={reviewData.reviews}
+              averageRating={reviewData.averageRating}
+              reviewCount={reviewData.reviewCount}
+            />
           </div>
 
           <div className="lg:col-span-4">

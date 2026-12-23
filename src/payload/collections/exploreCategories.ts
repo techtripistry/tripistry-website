@@ -47,7 +47,7 @@ export const ExploreCategories: CollectionConfig = {
       name: "external",
       type: "checkbox",
       defaultValue: false,
-      admin: { position: "sidebar" },
+      admin: { position: "sidebar", hidden: true },
     },
     {
       name: "sortOrder",

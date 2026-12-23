@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { TripistryProvider } from "@/context/TripistryProvider";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { ScrollFeedback } from "@/components/layout/ScrollFeedback";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { getHeaderNavigation, getSiteSettings } from "@/lib/cms";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -20,6 +21,11 @@ const dmSans = DM_Sans({
   variable: "--font-body",
   display: "swap",
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
 
 export const metadata: Metadata = {
   title: {
@@ -58,8 +64,9 @@ export default async function RootLayout({
             companyName={siteSettings.company}
           />
           <ScrollFeedback />
-          <main className="flex-1">{children}</main>
+          <main className="flex-1 min-w-0 overflow-x-clip">{children}</main>
           <Footer settings={siteSettings} />
+          <MobileBottomNav />
         </TripistryProvider>
       </body>
     </html>

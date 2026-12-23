@@ -148,8 +148,8 @@ export function MapLocationField({ path }: { path: string }) {
     setSearching(true);
     setStatusMsg(null);
     try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=in&viewbox=73.6,15.85,74.4,14.8&q=${encodeURIComponent(
-        q.toLowerCase().includes("goa") ? q : `${q}, Goa, India`
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&q=${encodeURIComponent(
+        q
       )}`;
       const res = await fetch(url, {
         headers: { Accept: "application/json" },
@@ -159,7 +159,7 @@ export function MapLocationField({ path }: { path: string }) {
       const combined = [...hubMatches, ...data];
       setResults(combined);
       if (combined.length === 0) {
-        setStatusMsg("No matching Goa places found. Try clicking directly on the map.");
+        setStatusMsg("No matching places found. Try clicking directly on the map or enter coordinates.");
       }
     } catch {
       setResults(hubMatches);
@@ -188,12 +188,12 @@ export function MapLocationField({ path }: { path: string }) {
     if (
       Number.isNaN(parsedLat) ||
       Number.isNaN(parsedLng) ||
-      parsedLat < 14.5 ||
-      parsedLat > 16.0 ||
-      parsedLng < 73.4 ||
-      parsedLng > 74.6
+      parsedLat < -90 ||
+      parsedLat > 90 ||
+      parsedLng < -180 ||
+      parsedLng > 180
     ) {
-      setStatusMsg("Coordinates must be within Goa bounds (Lat 14.5–16.0, Lng 73.4–74.6).");
+      setStatusMsg("Enter valid coordinates (Lat -90 to 90, Lng -180 to 180).");
       return;
     }
     setCoords(parsedLat, parsedLng);

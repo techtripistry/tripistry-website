@@ -400,7 +400,24 @@ async function seed() {
       limit: 1,
       overrideAccess: true,
     });
-    if (found.docs[0]) continue;
+    if (found.docs[0]) {
+      const existing = found.docs[0] as { id: string; href?: string; external?: boolean };
+      if (
+        existing.external ||
+        (typeof existing.href === "string" && existing.href.includes("tripistry.in"))
+      ) {
+        await payload.update({
+          collection: "explore-categories",
+          id: existing.id,
+          data: {
+            href: item.href,
+            external: false,
+          },
+          overrideAccess: true,
+        });
+      }
+      continue;
+    }
     const image = await ensureMedia(item.image, item.title);
     await payload.create({
       collection: "explore-categories",
@@ -409,7 +426,7 @@ async function seed() {
         slug,
         description: item.description,
         href: item.href,
-        external: Boolean(item.external),
+        external: false,
         sortOrder: i,
         image,
         _status: "published",
@@ -652,21 +669,21 @@ async function seed() {
       title: "Privacy Policy",
       template: "legal" as const,
       lastUpdatedLabel: "Effective Date: December 2026",
-      body: "Tripistry collects only the information required to coordinate Goa stays, experiences, rentals, and store orders.",
+      body: "Tripistry Private Limited complies with the Digital Personal Data Protection Act, 2023 (DPDP Act) and IT Act (SPDI Rules). For Customers: we collect full name, email, phone number with country code, city, and booking/payment transaction IDs (processed via Razorpay; we never store raw card/UPI credentials). For Hosts: we collect business/host contact details, Goa hub/location coordinates, listing media, and verification documents for Admin review, payouts, and tax compliance. Data is stored in encrypted PostgreSQL with role-based access control and bcrypt password hashing. You may request access, correction, or deletion by emailing help@tripistry.in or info@tripistry.in.",
     },
     {
       slug: "terms",
       title: "Terms & Conditions",
       template: "legal" as const,
       lastUpdatedLabel: "Updated: December 2026",
-      body: "All stays, water sports, yacht charters, sightseeing tours, and vehicle rentals follow Goa coastal safety and ID rules.",
+      body: "These Terms govern both Customers and Hosts on Tripistry Goa. For Customers: bookings require accurate guest counts (adults, children, infants) and valid government ID at check-in or boarding; coastal, marine, and forest activities are subject to Goa safety and weather rules. For Hosts: registration assigns the HOST role and requires Admin approval before listings go live; external host listings are subject to configured service-type commissions, while internal platform listings carry zero commission. All uploaded media and documents must be accurate and owned or licensed by the uploader.",
     },
     {
       slug: "refund-policy",
-      title: "Refund & Returns Policy",
+      title: "Refund & Cancellation Policy",
       template: "legal" as const,
       lastUpdatedLabel: "Updated: December 2026",
-      body: "Cancellation windows vary by property; weather-cancelled marine or forest activities qualify for full reschedule or credit.",
+      body: "Refund and cancellation rules apply separately to Customers and Hosts. For Customers: standard stays and rentals follow the cancellation window shown at checkout; weather-cancelled marine, yacht, or Dudhsagar activities qualify for a full reschedule or 100% refund to the original Razorpay payment method within 5–7 business days. For Hosts: approved refunds on external host bookings are deducted from the host settlement ledger (net of applicable platform commission rules), and repeated unexcused host cancellations may result in listing suspension.",
     },
     {
       slug: "disclaimer",

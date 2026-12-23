@@ -131,7 +131,7 @@ export const Stays: CollectionConfig = {
       name: "instantBookLabel",
       type: "checkbox",
       defaultValue: true,
-      admin: { position: "sidebar" },
+      admin: { position: "sidebar", hidden: true },
     },
     { name: "coverImage", type: "upload", relationTo: "media", required: true },
     galleryField,

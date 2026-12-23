@@ -1,6 +1,9 @@
+"use client";
+
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { ChevronDown, Mail, MapPin, Phone } from "lucide-react";
 
 export interface FooterSettings {
   company: string;
@@ -36,10 +39,32 @@ export function Footer({ settings }: { settings: FooterSettings }) {
     { label: "Facebook", href: "https://www.facebook.com/" },
     { label: "LinkedIn", href: "https://www.linkedin.com/" },
   ];
+  const [openSection, setOpenSection] = useState<string | null>("explore");
+
+  const menuSections = [
+    {
+      id: "explore",
+      heading: headings.exploreHeading,
+      links: footerLinks.explore,
+      colSpan: "lg:col-span-3",
+    },
+    {
+      id: "blog",
+      heading: headings.blogHeading,
+      links: footerLinks.blog,
+      colSpan: "lg:col-span-2",
+    },
+    {
+      id: "company",
+      heading: headings.companyHeading,
+      links: footerLinks.company,
+      colSpan: "lg:col-span-3",
+    },
+  ];
 
   return (
     <footer className="border-t border-[#E8E7E2] bg-[#FAF9F5] text-[#171717]">
-      <div className="tripistry-container py-14 md:py-16">
+      <div className="tripistry-container pt-14 pb-28 md:pt-16 lg:pb-16">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand & Goa HQ */}
           <div className="lg:col-span-4 space-y-4">
@@ -85,62 +110,52 @@ export function Footer({ settings }: { settings: FooterSettings }) {
             </div>
           </div>
 
-          {/* Explore */}
-          <div className="lg:col-span-3 space-y-3.5">
-            <h3 className="text-[14px] font-semibold uppercase tracking-wider text-[#171717]">
-              {headings.exploreHeading}
-            </h3>
-            <ul className="space-y-2.5">
-              {footerLinks.explore.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="text-[14px] text-[#666666] transition-colors duration-150 hover:text-[#056CB9]"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Blog */}
-          <div className="lg:col-span-2 space-y-3.5">
-            <h3 className="text-[14px] font-semibold uppercase tracking-wider text-[#171717]">
-              {headings.blogHeading}
-            </h3>
-            <ul className="space-y-2.5">
-              {footerLinks.blog.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="text-[14px] text-[#666666] transition-colors duration-150 hover:text-[#056CB9]"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Company & Legal */}
-          <div className="lg:col-span-3 space-y-3.5">
-            <h3 className="text-[14px] font-semibold uppercase tracking-wider text-[#171717]">
-              {headings.companyHeading}
-            </h3>
-            <ul className="space-y-2.5">
-              {footerLinks.company.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="text-[14px] text-[#666666] transition-colors duration-150 hover:text-[#056CB9]"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {/* Expandable on mobile, open grid on desktop */}
+          {menuSections.map((sec) => {
+            const isOpen = openSection === sec.id;
+            return (
+              <div
+                key={sec.id}
+                className={`${sec.colSpan} border-b border-[#E8E7E2] pb-3 md:border-b-0 md:pb-0`}
+              >
+                <button
+                  type="button"
+                  suppressHydrationWarning
+                  onClick={() =>
+                    setOpenSection((prev) => (prev === sec.id ? null : sec.id))
+                  }
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center justify-between py-2 text-left text-[14px] font-semibold uppercase tracking-wider text-[#171717] md:hidden cursor-pointer"
+                >
+                  <span>{sec.heading}</span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-[#666666] transition-transform duration-200 ${
+                      isOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                <h3 className="hidden text-[14px] font-semibold uppercase tracking-wider text-[#171717] md:block md:mb-3.5">
+                  {sec.heading}
+                </h3>
+                <ul
+                  className={`space-y-2.5 overflow-hidden transition-all duration-200 md:block ${
+                    isOpen ? "mt-2 max-h-96 opacity-100" : "max-h-0 opacity-0 md:max-h-none md:opacity-100"
+                  }`}
+                >
+                  {sec.links.map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        className="text-[14px] text-[#666666] transition-colors duration-150 hover:text-[#056CB9]"
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
         </div>
 
         {/* Bottom Bar */}

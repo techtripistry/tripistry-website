@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import { MapPin, Minus, Plus, Search } from "lucide-react";
 
@@ -118,10 +118,11 @@ export default function GoaLocationPickerClient({
     map.panTo([lat, lng], { animate: true });
   }, [lat, lng]);
 
-  async function handleSearch() {
-    const trimmed = query.trim();
+  const performSearch = useCallback(async (rawQuery: string) => {
+    const trimmed = rawQuery.trim();
     if (!trimmed) {
       setResults([]);
+      setSearchError(null);
       return;
     }
 
@@ -137,8 +138,8 @@ export default function GoaLocationPickerClient({
     setSearching(true);
     setSearchError(null);
     try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=in&viewbox=73.6,15.85,74.4,14.8&q=${encodeURIComponent(
-        trimmed.toLowerCase().includes("goa") ? trimmed : `${trimmed}, Goa, India`
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&q=${encodeURIComponent(
+        trimmed
       )}`;
       const res = await fetch(url, { headers: { Accept: "application/json" } });
       if (!res.ok) throw new Error("Lookup failed");
@@ -146,7 +147,9 @@ export default function GoaLocationPickerClient({
       const combined = [...hubMatches, ...data];
       setResults(combined);
       if (combined.length === 0) {
-        setSearchError("No Goa match found. Click on the map or add coordinates.");
+        setSearchError(
+          "No matching place found. Click directly on the map or enter coordinates manually."
+        );
       }
     } catch {
       setResults(hubMatches);
@@ -156,6 +159,21 @@ export default function GoaLocationPickerClient({
     } finally {
       setSearching(false);
     }
+  }, []);
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      return;
+    }
+    const timerId = window.setTimeout(() => {
+      void performSearch(trimmed);
+    }, 350);
+    return () => window.clearTimeout(timerId);
+  }, [query, performSearch]);
+
+  function handleSearch() {
+    void performSearch(query);
   }
 
   function handleSelect(item: SearchResult) {
@@ -166,7 +184,8 @@ export default function GoaLocationPickerClient({
         lat: Number(nextLat.toFixed(4)),
         lng: Number(nextLng.toFixed(4)),
       });
-      mapRef.current?.setView([nextLat, nextLng], 14, { animate: true });
+      mapRef.current?.setView([nextLat, nextLng], 13, { animate: true });
+      setQuery(item.display_name);
       setResults([]);
       setSearchError(null);
     }
@@ -178,12 +197,14 @@ export default function GoaLocationPickerClient({
     if (
       Number.isNaN(nextLat) ||
       Number.isNaN(nextLng) ||
-      nextLat < 14.5 ||
-      nextLat > 16.0 ||
-      nextLng < 73.4 ||
-      nextLng > 74.6
+      nextLat < -90 ||
+      nextLat > 90 ||
+      nextLng < -180 ||
+      nextLng > 180
     ) {
-      setSearchError("Enter valid Goa coordinates (Lat 14.5–16.0, Lng 73.4–74.6).");
+      setSearchError(
+        "Enter valid coordinates (Latitude -90 to 90, Longitude -180 to 180)."
+      );
       return;
     }
     setSearchError(null);
@@ -191,26 +212,33 @@ export default function GoaLocationPickerClient({
       lat: Number(nextLat.toFixed(4)),
       lng: Number(nextLng.toFixed(4)),
     });
-    mapRef.current?.setView([nextLat, nextLng], 14, { animate: true });
+    mapRef.current?.setView([nextLat, nextLng], 13, { animate: true });
   }
 
   return (
     <div className="space-y-2.5">
-      {/* Search Goa location */}
+      {/* Search any location */}
       <div className="flex gap-2">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#929292]" />
           <input
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setQuery(val);
+              if (val.trim().length < 2) {
+                setResults([]);
+                setSearchError(null);
+              }
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
-                void handleSearch();
+                handleSearch();
               }
             }}
-            placeholder="Search Goa village, beach, or landmark..."
+            placeholder="Search any city, village, beach, or landmark..."
             className="h-10 w-full rounded-[8px] border border-[#E8E7E2] bg-white pr-3 pl-9 text-[13px] text-[#171717] placeholder:text-[#929292] focus:border-[#056CB9] focus:outline-none"
           />
         </div>

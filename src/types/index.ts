@@ -51,6 +51,7 @@ export interface Stay {
   reviewCount: number;
   image: string;
   gallery: string[];
+  fileTitles?: Record<string, string>;
   featured: boolean;
   instantBook: boolean;
   hostId: string;
@@ -76,6 +77,7 @@ export interface Experience {
   reviewCount: number;
   image: string;
   gallery: string[];
+  fileTitles?: Record<string, string>;
   featured: boolean;
   badge?: string;
   hostId: string;
@@ -109,6 +111,7 @@ export interface Rental {
   reviewCount: number;
   image: string;
   gallery: string[];
+  fileTitles?: Record<string, string>;
   featured: boolean;
   badge?: string;
   specs: string[];
@@ -171,6 +174,12 @@ export interface BlogPost {
 
 export type CartItemKind = "stay" | "experience" | "rental" | "store";
 
+export interface GuestBreakdown {
+  adults: number;
+  children: number;
+  infants: number;
+}
+
 export interface CartItem {
   id: string;
   kind: CartItemKind;
@@ -186,22 +195,87 @@ export interface CartItem {
   date?: string;
   timeSlot?: string;
   guests?: number;
+  guestBreakdown?: GuestBreakdown;
   metaLabel?: string;
+  ownerType?: "internal" | "external";
+  commissionPercent?: number;
+  commissionAmount?: number;
+  hostPayoutAmount?: number;
+}
+
+export interface BookingPaymentTransaction {
+  id: string;
+  provider: string;
+  mode: string;
+  providerOrderId?: string;
+  providerPaymentId?: string;
+  amountPaise: number;
+  currency: string;
+  status: string;
+  errorMessage?: string;
+  updatedAt: string;
+}
+
+export interface BookingRefundInfo {
+  id: string;
+  providerRefundId?: string;
+  amountPaise: number;
+  reason?: string;
+  status: string;
+  createdAt: string;
 }
 
 export interface DemoBooking {
   id: string;
   referenceCode: string;
   createdAt: string;
-  status: "Confirmed" | "Upcoming" | "Completed";
+  status: "Pending Payment" | "Confirmed" | "Upcoming" | "Completed" | "Cancelled";
+  paymentStatus?: "pending" | "paid" | "failed" | "refunded" | "partially_refunded";
+  paymentProvider?: string;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
   items: CartItem[];
   subtotal: number;
   serviceFee: number;
+  taxAmount?: number;
+  discountAmount?: number;
   total: number;
+  totalCommission?: number;
+  totalHostPayout?: number;
   notes?: string;
+  cancellationReason?: string;
+  cancellationNotes?: string;
+  cancelledBy?: string;
+  cancelledAt?: string;
+  refundEligibleAmount?: number;
+  paymentTransaction?: BookingPaymentTransaction | null;
+  refunds?: BookingRefundInfo[];
+  reviewedSlugs?: string[];
+}
+
+export interface ListingReview {
+  id: string;
+  bookingId: string;
+  listingSlug: string;
+  listingKind: "stay" | "experience" | "rental" | "store";
+  customerName: string;
+  rating: number;
+  title?: string;
+  comment: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
+}
+
+export interface UserNotification {
+  id: string;
+  eventKey: string;
+  type: string;
+  title: string;
+  message: string;
+  link?: string;
+  isRead: boolean;
+  createdAt: string;
 }
 
 export interface DemoUser {
@@ -209,6 +283,7 @@ export interface DemoUser {
   email: string;
   phone: string;
   city: string;
+  role?: "CUSTOMER" | "HOST" | "ADMIN";
   signedIn: boolean;
 }
 

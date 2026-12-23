@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -6,6 +5,11 @@ import { Check, MapPin, Star } from "lucide-react";
 import { getProductBySlug, getPublishedProducts } from "@/lib/cms";
 import { Badge } from "@/components/ui/Badge";
 import { StorePurchaseWidget } from "@/components/listings/BookingWidgets";
+import { ListingMediaGallery } from "@/components/listings/ListingMediaGallery";
+import { ListingReviewsSection } from "@/components/listings/ListingReviewsSection";
+import { getListingReviews } from "@/lib/reviews";
+
+export const dynamic = "force-dynamic";
 
 export async function generateStaticParams() {
   const products = await getPublishedProducts();
@@ -35,6 +39,12 @@ export default async function StoreDetailPage({
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
+  const reviewData = await getListingReviews(product.slug);
+  const displayRating =
+    reviewData.reviewCount > 0 ? reviewData.averageRating : product.rating;
+  const displayReviewCount =
+    reviewData.reviewCount > 0 ? reviewData.reviewCount : product.reviewCount;
+
   return (
     <section className="py-10 md:py-14">
       <div className="tripistry-container">
@@ -52,16 +62,11 @@ export default async function StoreDetailPage({
 
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-[16px] border border-[#E8E7E2] bg-[#FAF9F5]">
-              <Image
-                src={product.image}
-                alt={product.title}
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover"
-              />
-            </div>
+            <ListingMediaGallery
+              media={[product.image]}
+              title={product.title}
+              aspectClassName="aspect-[4/3]"
+            />
           </div>
 
           <div className="lg:col-span-6 space-y-6">
@@ -81,7 +86,9 @@ export default async function StoreDetailPage({
                 </span>
                 <span className="inline-flex items-center gap-1 font-medium text-[#171717]">
                   <Star className="h-4 w-4 fill-[#056CB9] text-[#056CB9]" />
-                  {product.rating.toFixed(2)} ({product.reviewCount})
+                  {displayRating > 0 && displayReviewCount > 0
+                    ? `${displayRating.toFixed(2)} (${displayReviewCount})`
+                    : "No rating"}
                 </span>
               </div>
             </div>
@@ -109,6 +116,14 @@ export default async function StoreDetailPage({
 
             <StorePurchaseWidget product={product} />
           </div>
+        </div>
+
+        <div className="mt-10">
+          <ListingReviewsSection
+            reviews={reviewData.reviews}
+            averageRating={reviewData.averageRating}
+            reviewCount={reviewData.reviewCount}
+          />
         </div>
       </div>
     </section>

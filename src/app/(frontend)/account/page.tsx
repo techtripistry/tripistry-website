@@ -5,7 +5,7 @@ import { AccountDashboardClient } from "@/components/pages/AccountDashboardClien
 
 export const metadata: Metadata = {
   title: "My Goa Account",
-  description: "View your saved Goa stays, experiences, and local demo bookings.",
+  description: "View your saved Goa stays, experiences, and Tripistry bookings.",
 };
 
 export default async function AccountPage() {
