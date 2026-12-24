@@ -168,7 +168,7 @@ export function AccountDashboardClient({
               href="/host-dashboard"
               className={buttonStyles({ variant: "primary", size: "sm" })}
             >
-              Tripistier Dashboard
+              Tripister Dashboard
             </Link>
           ) : user.role === "ADMIN" ? (
             <Link
@@ -182,7 +182,7 @@ export function AccountDashboardClient({
               href="/become-a-host"
               className={buttonStyles({ variant: "outline", size: "sm" })}
             >
-              Become a Tripistier
+              Become a Tripister
             </Link>
           )}
           <Button variant="secondary" size="sm" onClick={signOut}>

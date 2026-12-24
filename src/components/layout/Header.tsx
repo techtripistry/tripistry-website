@@ -121,7 +121,7 @@ export function Header({
             width={160}
             height={50}
             priority
-            className="h-8 sm:h-10 w-auto max-w-[132px] sm:max-w-none object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+            className="h-8 sm:h-10 w-auto max-w-[122px] sm:max-w-none object-contain transition-transform duration-200 group-hover:scale-[1.02]"
           />
         </Link>
 
@@ -241,87 +241,89 @@ export function Header({
         </nav>
 
         {/* Right Utility Actions */}
-        <div className="flex items-center gap-2 shrink-0">
-          {hydrated && user.signedIn && user.role === "HOST" ? (
-            <Link
-              href="/host-dashboard"
-              className={buttonStyles({
-                variant: "primary",
-                size: "sm",
-                className: "hidden md:inline-flex h-10 px-3 xl:px-3.5 whitespace-nowrap",
-              })}
-            >
-              Tripistier Dashboard
-            </Link>
-          ) : hydrated && user.signedIn && user.role === "ADMIN" ? (
-            <Link
-              href="/admin-portal"
-              className={buttonStyles({
-                variant: "primary",
-                size: "sm",
-                className: "hidden md:inline-flex h-10 px-3 xl:px-3.5 whitespace-nowrap",
-              })}
-            >
-              Admin Portal
-            </Link>
-          ) : (
-            <Link
-              href="/become-a-host"
-              className={buttonStyles({
-                variant: "primary",
-                size: "sm",
-                className: "hidden md:inline-flex h-10 px-3 xl:px-3.5 whitespace-nowrap",
-              })}
-            >
-              Become a Tripistier
-            </Link>
-          )}
-
-          <Link
-            href="/account/?tab=favorites"
-            aria-label="Saved favorites"
-            className="relative hidden sm:inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[#E8E7E2] bg-white text-[#171717] transition-colors duration-150 hover:border-[#056CB9]/40 hover:bg-[#EAF4FB]/50 hover:text-[#056CB9]"
-          >
-            <Heart className="h-4.5 w-4.5" strokeWidth={1.9} />
-            {hydrated && favorites.length > 0 && (
-              <span
-                key={favorites.length}
-                className="animate-badge-pop absolute -top-1.5 -right-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#056CB9] px-1 text-[10px] font-semibold text-white"
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="hidden lg:flex items-center gap-2">
+            {hydrated && user.signedIn && user.role === "HOST" ? (
+              <Link
+                href="/host-dashboard"
+                className={buttonStyles({
+                  variant: "primary",
+                  size: "sm",
+                  className: "h-10 px-3 xl:px-3.5 whitespace-nowrap",
+                })}
               >
-                {favorites.length}
-              </span>
-            )}
-          </Link>
-
-          <Link
-            href="/cart"
-            aria-label="View Tripistry cart"
-            className="relative inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[#E8E7E2] bg-white text-[#171717] transition-colors duration-150 hover:border-[#056CB9]/40 hover:bg-[#EAF4FB]/50 hover:text-[#056CB9]"
-          >
-            <ShoppingBag className="h-4.5 w-4.5" strokeWidth={1.9} />
-            {hydrated && cartCount > 0 && (
-              <span
-                key={cartCount}
-                className="animate-badge-pop absolute -top-1.5 -right-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#056CB9] px-1 text-[10px] font-semibold text-white"
+                Tripister Dashboard
+              </Link>
+            ) : hydrated && user.signedIn && user.role === "ADMIN" ? (
+              <Link
+                href="/admin-portal"
+                className={buttonStyles({
+                  variant: "primary",
+                  size: "sm",
+                  className: "h-10 px-3 xl:px-3.5 whitespace-nowrap",
+                })}
               >
-                {cartCount}
-              </span>
+                Admin Portal
+              </Link>
+            ) : (
+              <Link
+                href="/become-a-host"
+                className={buttonStyles({
+                  variant: "primary",
+                  size: "sm",
+                  className: "h-10 px-3 xl:px-3.5 whitespace-nowrap",
+                })}
+              >
+                Become a Tripister
+              </Link>
             )}
-          </Link>
 
-          <Link
-            href={hydrated && user.signedIn ? "/account" : "/login"}
-            className={buttonStyles({
-              variant: "secondary",
-              size: "sm",
-              className: "hidden sm:inline-flex h-10 px-3.5",
-            })}
-          >
-            <User className="h-4 w-4 text-[#056CB9]" />
-            <span>
-              {hydrated && user.signedIn ? user.name.split(" ")[0] : "Sign In"}
-            </span>
-          </Link>
+            <Link
+              href="/account/?tab=favorites"
+              aria-label="Saved favorites"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[#E8E7E2] bg-white text-[#171717] transition-colors duration-150 hover:border-[#056CB9]/40 hover:bg-[#EAF4FB]/50 hover:text-[#056CB9]"
+            >
+              <Heart className="h-4.5 w-4.5" strokeWidth={1.9} />
+              {hydrated && favorites.length > 0 && (
+                <span
+                  key={favorites.length}
+                  className="animate-badge-pop absolute -top-1.5 -right-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#056CB9] px-1 text-[10px] font-semibold text-white"
+                >
+                  {favorites.length}
+                </span>
+              )}
+            </Link>
+
+            <Link
+              href="/cart"
+              aria-label="View Tripistry cart"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[#E8E7E2] bg-white text-[#171717] transition-colors duration-150 hover:border-[#056CB9]/40 hover:bg-[#EAF4FB]/50 hover:text-[#056CB9]"
+            >
+              <ShoppingBag className="h-4.5 w-4.5" strokeWidth={1.9} />
+              {hydrated && cartCount > 0 && (
+                <span
+                  key={cartCount}
+                  className="animate-badge-pop absolute -top-1.5 -right-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#056CB9] px-1 text-[10px] font-semibold text-white"
+                >
+                  {cartCount}
+                </span>
+              )}
+            </Link>
+
+            <Link
+              href={hydrated && user.signedIn ? "/account" : "/login"}
+              className={buttonStyles({
+                variant: "secondary",
+                size: "sm",
+                className: "h-10 px-3.5",
+              })}
+            >
+              <User className="h-4 w-4 text-[#056CB9]" />
+              <span>
+                {hydrated && user.signedIn ? user.name.split(" ")[0] : "Sign In"}
+              </span>
+            </Link>
+          </div>
 
           <button
             type="button"
@@ -453,21 +455,29 @@ export function Header({
             </div>
 
             <div className="shrink-0 border-t border-[#E8E7E2] bg-[#FAF9F5] p-4 space-y-2.5">
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-3 gap-2">
                 <Link
                   href="/account/?tab=favorites"
                   onClick={() => setMobileOpen(false)}
-                  className={buttonStyles({ variant: "secondary", size: "sm" })}
+                  className={buttonStyles({ variant: "secondary", size: "sm", className: "px-2 text-[12px]" })}
                 >
-                  <Heart className="h-4 w-4 text-[#056CB9]" />
+                  <Heart className="h-3.5 w-3.5 text-[#056CB9]" />
                   <span>Saved ({hydrated ? favorites.length : 0})</span>
+                </Link>
+                <Link
+                  href="/cart"
+                  onClick={() => setMobileOpen(false)}
+                  className={buttonStyles({ variant: "secondary", size: "sm", className: "px-2 text-[12px]" })}
+                >
+                  <ShoppingBag className="h-3.5 w-3.5 text-[#056CB9]" />
+                  <span>Cart ({hydrated ? cartCount : 0})</span>
                 </Link>
                 <Link
                   href={hydrated && user.signedIn ? "/account" : "/login"}
                   onClick={() => setMobileOpen(false)}
-                  className={buttonStyles({ variant: "outline", size: "sm" })}
+                  className={buttonStyles({ variant: "outline", size: "sm", className: "px-2 text-[12px]" })}
                 >
-                  <User className="h-4 w-4" />
+                  <User className="h-3.5 w-3.5" />
                   <span>{hydrated && user.signedIn ? "Account" : "Sign In"}</span>
                 </Link>
               </div>
@@ -481,7 +491,7 @@ export function Header({
                     fullWidth: true,
                   })}
                 >
-                  Tripistier Dashboard
+                  Tripister Dashboard
                 </Link>
               ) : hydrated && user.signedIn && user.role === "ADMIN" ? (
                 <Link
@@ -505,7 +515,7 @@ export function Header({
                     fullWidth: true,
                   })}
                 >
-                  Become a Tripistier
+                  Become a Tripister
                 </Link>
               )}
             </div>

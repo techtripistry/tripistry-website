@@ -339,15 +339,15 @@ export function HomeSections({
         </section>
       )}
 
-      {/* 7.7 Meet Our Tripistiers */}
+      {/* 7.7 Meet Our Tripisters */}
       {hostsSection.enabled && (
         <section className="py-12 md:py-16 lg:py-20 bg-[#FAF9F5] border-y border-[#E8E7E2]">
           <div className="tripistry-container">
             <SectionHeader
-              eyebrow={hostsSection.eyebrow?.replace(/\bHosts\b/g, "Tripistiers").replace(/\bHost\b/g, "Tripistier")}
-              title={hostsSection.title.replace(/\bHosts\b/g, "Tripistiers").replace(/\bHost\b/g, "Tripistier")}
-              description={hostsSection.description?.replace(/\bhosts\b/g, "tripistiers").replace(/\bhost\b/g, "tripistier")}
-              actionLabel={hostsSection.actionLabel?.replace(/\bHosts\b/g, "Tripistiers").replace(/\bHost\b/g, "Tripistier")}
+              eyebrow={hostsSection.eyebrow?.replace(/\bHosts\b/g, "Tripisters").replace(/\bHost\b/g, "Tripister")}
+              title={hostsSection.title.replace(/\bHosts\b/g, "Tripisters").replace(/\bHost\b/g, "Tripister")}
+              description={hostsSection.description?.replace(/\bhosts\b/g, "tripisters").replace(/\bhost\b/g, "tripister")}
+              actionLabel={hostsSection.actionLabel?.replace(/\bHosts\b/g, "Tripisters").replace(/\bHost\b/g, "Tripister")}
               actionHref={hostsSection.actionHref}
             />
 
@@ -431,7 +431,7 @@ export function HomeSections({
         </section>
       )}
 
-      {/* 7.10 Tripistier Recruitment CTA */}
+      {/* 7.10 Tripister Recruitment CTA */}
       {hostCta.enabled && (
         <section className="pb-14 md:pb-20 bg-white">
           <div className="tripistry-container">
@@ -440,14 +440,14 @@ export function HomeSections({
                 <div className="max-w-2xl">
                   {hostCta.eyebrow && (
                     <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#056CB9]">
-                      {hostCta.eyebrow.replace(/\bHosts\b/g, "Tripistiers").replace(/\bHost\b/g, "Tripistier")}
+                      {hostCta.eyebrow.replace(/\bHosts\b/g, "Tripisters").replace(/\bHost\b/g, "Tripister")}
                     </span>
                   )}
                   <h2 className="mt-2 text-[26px] sm:text-[32px] font-bold leading-tight text-[#171717]">
-                    {hostCta.title.replace(/\bHosts\b/g, "Tripistiers").replace(/\bHost\b/g, "Tripistier")}
+                    {hostCta.title.replace(/\bHosts\b/g, "Tripisters").replace(/\bHost\b/g, "Tripister")}
                   </h2>
                   <p className="mt-2.5 text-[15px] leading-relaxed text-[#666666]">
-                    {hostCta.description.replace(/\bhosts\b/g, "tripistiers").replace(/\bhost\b/g, "tripistier")}
+                    {hostCta.description.replace(/\bhosts\b/g, "tripisters").replace(/\bhost\b/g, "tripister")}
                   </p>
                 </div>
                 <Link
@@ -458,7 +458,7 @@ export function HomeSections({
                     className: "shrink-0",
                   })}
                 >
-                  {(hostCta.actionLabel || "Become a Tripistier").replace(/\bHosts\b/g, "Tripistiers").replace(/\bHost\b/g, "Tripistier")}
+                  {(hostCta.actionLabel || "Become a Tripister").replace(/\bHosts\b/g, "Tripisters").replace(/\bHost\b/g, "Tripister")}
                 </Link>
               </div>
             </Reveal>
