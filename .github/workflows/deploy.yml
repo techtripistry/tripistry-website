@@ -1,0 +1,77 @@
+name: Deploy to Hostinger VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and Restart on Hostinger VPS
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          command_timeout: 15m
+          script: |
+            set -euo pipefail
+
+            # Ensure Node/PM2 are on PATH in non-interactive SSH sessions
+            if [ -d "$HOME/.nvm/versions/node" ]; then
+              NVM_BIN="$HOME/.nvm/versions/node/$(ls -1 "$HOME/.nvm/versions/node" | sort -V | tail -n 1)/bin"
+              export PATH="$NVM_BIN:$PATH"
+            fi
+            export PATH="/usr/local/bin:$PATH"
+
+            cd /var/www/tripistry
+
+            echo "==> Pulling latest main branch..."
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+
+            echo "==> Installing dependencies..."
+            npm ci || npm install --no-audit --no-fund
+
+            echo "==> Loading .env and building Next.js standalone app..."
+            set -a
+            if [ -f /var/www/tripistry/.env ]; then
+              . /var/www/tripistry/.env
+            fi
+            set +a
+            npm run build
+
+            echo "==> Syncing static assets and persistent storage symlinks..."
+            mkdir -p .next/standalone/.next .next/standalone/public .next/standalone/storage
+            rm -rf .next/standalone/.next/static
+            cp -r .next/static .next/standalone/.next/static
+            cp -r public/* .next/standalone/public/ 2>/dev/null || true
+
+            rm -rf .next/standalone/media .next/standalone/public/uploads .next/standalone/storage/host-docs
+            ln -s /var/www/tripistry-storage/media .next/standalone/media
+            ln -s /var/www/tripistry-storage/uploads .next/standalone/public/uploads
+            ln -s /var/www/tripistry-storage/host-docs .next/standalone/storage/host-docs
+
+            echo "==> Restarting PM2 process..."
+            pm2 restart tripistry --update-env || \
+              PORT=3000 HOSTNAME=127.0.0.1 pm2 start /var/www/tripistry/.next/standalone/server.js \
+                --name tripistry \
+                --node-args="--env-file=/var/www/tripistry/.env"
+            pm2 save
+
+            echo "==> Verifying /api/health..."
+            sleep 3
+            curl -fsS https://tech.tripistry.in/api/health
+            echo ""
+            echo "==> Deployment complete."

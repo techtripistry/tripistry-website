@@ -283,7 +283,7 @@ export function GoaReelsSection({
         {/* Horizontal Snap Strip of 9:16 Video Reels */}
         {videoReels.length === 0 ? (
           <div className="mt-8 rounded-[16px] border border-[#E8E7E2] bg-[#FAF9F5] p-8 text-center text-[14px] text-[#666666]">
-            No uploaded video reels yet. Approved MP4 and WebM videos from Tripistiers and listings appear here automatically.
+            No uploaded video reels yet. Approved MP4 and WebM videos from Tripisters and listings appear here automatically.
           </div>
         ) : (
         <div

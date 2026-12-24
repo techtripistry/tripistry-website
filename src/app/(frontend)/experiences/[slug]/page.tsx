@@ -212,7 +212,7 @@ export default async function ExperienceDetailPage({
                   </div>
                   <div>
                     <p className="text-[12px] font-semibold uppercase tracking-wider text-[#056CB9]">
-                      Experience Tripistier
+                      Experience Tripister
                     </p>
                     <h3 className="text-[17px] font-semibold text-[#171717]">
                       {host.name}
@@ -224,7 +224,7 @@ export default async function ExperienceDetailPage({
                   href={`/hosts/${host.slug}`}
                   className="text-[14px] font-semibold text-[#056CB9] hover:underline shrink-0"
                 >
-                  View Tripistier Profile →
+                  View Tripister Profile →
                 </Link>
               </div>
             )}

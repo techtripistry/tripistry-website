@@ -956,7 +956,7 @@ export default function BecomeAHostPage() {
                     />
 
                     <Input
-                      label="Primary Offering / Business Title *"
+                      label="Your Business Name *"
                       value={listingTitle}
                       onChange={(e) => setListingTitle(e.target.value)}
                       placeholder="e.g., Sunset Heritage Pool Villa, Assagao"

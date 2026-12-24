@@ -82,7 +82,7 @@ export function DatePicker({
             </span>
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start">
+        <PopoverContent align="start" className="max-w-[calc(100vw-2rem)]">
           <Calendar
             mode="single"
             selected={selected}

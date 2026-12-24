@@ -155,7 +155,7 @@ export default async function HostProfilePage({
         {hostStays.length > 0 && (
           <div className="mt-12">
             <h2 className="text-[24px] font-semibold text-[#171717] mb-6">
-              Stays by Tripistier {host.name}
+              Stays by Tripister {host.name}
             </h2>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {hostStays.map((stay) => (

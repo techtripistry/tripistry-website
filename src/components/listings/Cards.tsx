@@ -349,7 +349,7 @@ export function HostCard({ host }: { host: Host }) {
             {host.verified && (
               <BadgeCheck
                 className="h-4 w-4 shrink-0 text-[#056CB9]"
-                aria-label="Verified Goa Tripistier"
+                aria-label="Verified Goa Tripister"
               />
             )}
           </div>
