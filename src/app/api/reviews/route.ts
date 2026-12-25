@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/host-auth";
@@ -134,6 +135,25 @@ export async function POST(request: Request) {
       comment,
     ]
   );
+
+  const hostRes = await pool.query<{ host_profile_id: string | null }>(
+    `SELECT host_profile_id FROM host_listings WHERE LOWER(slug) = LOWER($1) LIMIT 1`,
+    [listingSlug]
+  );
+
+  revalidatePath("/");
+  revalidatePath("/stays");
+  revalidatePath("/experiences");
+  revalidatePath("/rentals");
+  revalidatePath("/store");
+  revalidatePath("/hosts");
+  revalidatePath(`/stays/${listingSlug}`);
+  revalidatePath(`/experiences/${listingSlug}`);
+  revalidatePath(`/rentals/${listingSlug}`);
+  revalidatePath(`/store/${listingSlug}`);
+  if (hostRes.rows[0]?.host_profile_id) {
+    revalidatePath(`/hosts/${hostRes.rows[0].host_profile_id}`);
+  }
 
   return NextResponse.json(
     {
