@@ -14,7 +14,7 @@ import {
   User,
 } from "lucide-react";
 import { useTripistry } from "@/context/TripistryProvider";
-import type { DemoBooking, Experience, Stay, UserNotification } from "@/types";
+import type { Booking, Experience, Stay, UserNotification } from "@/types";
 import { formatDateShort, formatINR } from "@/lib/utils";
 import { ExperienceCard, StayCard } from "@/components/listings/Cards";
 import { BookingDetailModal } from "@/components/account/BookingDetailModal";
@@ -87,7 +87,7 @@ export function AccountDashboardClient({
     }
   }, [user.signedIn]);
 
-  const selectedBooking: DemoBooking | null =
+  const selectedBooking: Booking | null =
     bookings.find((b) => b.id === selectedBookingId) || null;
 
   const [name, setName] = useState(user.name);

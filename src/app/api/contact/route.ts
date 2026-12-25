@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ensureHostSchema } from "@/lib/host-db";
 import { sendContactInquiryEmails } from "@/lib/host-emails";
+import { enforceRateLimit, RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 
 const contactSchema = z.object({
   name: z.string().trim().min(2, "Please enter your full name."),
@@ -15,6 +16,9 @@ const contactSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, RATE_LIMIT_POLICIES.contactInquiry);
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await request.json();

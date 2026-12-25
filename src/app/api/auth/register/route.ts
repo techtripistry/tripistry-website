@@ -5,6 +5,7 @@ import { withHostTransaction } from "@/lib/host-db";
 import { hashPassword, setSessionCookie } from "@/lib/host-auth";
 import { sendCustomerWelcomeEmail } from "@/lib/host-emails";
 import { normalizeEmail } from "@/lib/otp";
+import { enforceRateLimit, RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Full name is required."),
@@ -23,6 +24,9 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, RATE_LIMIT_POLICIES.authRegister);
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await request.json();

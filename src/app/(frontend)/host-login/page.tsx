@@ -4,12 +4,14 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, KeyRound, Lock, Mail } from "lucide-react";
+import { useTripistry } from "@/context/TripistryProvider";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 
 export default function HostLoginPage() {
   const router = useRouter();
+  const { refreshSession } = useTripistry();
   const [mode, setMode] = useState<"login" | "forgot" | "reset">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,6 +48,7 @@ export default function HostLoginPage() {
         setError(data.error || "Invalid email or password.");
         return;
       }
+      await refreshSession();
       router.push("/host-dashboard");
       router.refresh();
     } catch {

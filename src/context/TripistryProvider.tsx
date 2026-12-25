@@ -13,8 +13,8 @@ import {
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 import type {
   CartItem,
-  DemoBooking,
-  DemoUser,
+  Booking,
+  AppUser,
   GuestBreakdown,
   HostApplication,
 } from "@/types";
@@ -40,8 +40,8 @@ interface TripistryContextValue {
   cartCount: number;
   cartSubtotal: number;
   favorites: string[];
-  bookings: DemoBooking[];
-  user: DemoUser;
+  bookings: Booking[];
+  user: AppUser;
   hostApplications: HostApplication[];
   addToCart: (item: Omit<CartItem, "id">) => void;
   updateCartQuantity: (id: string, quantity: number) => void;
@@ -55,10 +55,10 @@ interface TripistryContextValue {
     customerEmail: string;
     customerPhone: string;
     notes?: string;
-  }) => Promise<DemoBooking>;
+  }) => Promise<Booking>;
   refreshSession: () => Promise<void>;
   signOut: () => Promise<void>;
-  updateUserProfile: (payload: Partial<DemoUser>) => Promise<void>;
+  updateUserProfile: (payload: Partial<AppUser>) => Promise<void>;
   clearLocalData: () => void;
   submitHostApplication: (
     payload: Omit<HostApplication, "id" | "submittedAt">
@@ -74,7 +74,7 @@ const STORAGE_KEYS = {
   hosts: "tripistry_goa_host_apps_v2",
 };
 
-const DEFAULT_USER: DemoUser = {
+const DEFAULT_USER: AppUser = {
   name: "",
   email: "",
   phone: "",
@@ -82,7 +82,7 @@ const DEFAULT_USER: DemoUser = {
   signedIn: false,
 };
 
-const SEED_BOOKINGS: DemoBooking[] = [];
+const SEED_BOOKINGS: Booking[] = [];
 
 const TripistryContext = createContext<TripistryContextValue | null>(null);
 
@@ -116,8 +116,8 @@ export function TripistryProvider({ children }: { children: ReactNode }) {
   const [favorites, setFavorites] = useState<string[]>(() =>
     readStorage<string[]>(STORAGE_KEYS.favorites, DEFAULT_FAVORITES)
   );
-  const [bookings, setBookings] = useState<DemoBooking[]>(SEED_BOOKINGS);
-  const [user, setUser] = useState<DemoUser>(DEFAULT_USER);
+  const [bookings, setBookings] = useState<Booking[]>(SEED_BOOKINGS);
+  const [user, setUser] = useState<AppUser>(DEFAULT_USER);
   const [hostApplications, setHostApplications] = useState<HostApplication[]>(
     () => readStorage<HostApplication[]>(STORAGE_KEYS.hosts, [])
   );
@@ -444,7 +444,7 @@ export function TripistryProvider({ children }: { children: ReactNode }) {
         throw new Error(data?.error || "Unable to complete booking.");
       }
 
-      const booking = data.booking as DemoBooking;
+      const booking = data.booking as Booking;
       setBookings((prev) => [booking, ...prev]);
       setCart([]);
       showToast(`Booking ${booking.referenceCode} confirmed!`, "success");
@@ -469,7 +469,7 @@ export function TripistryProvider({ children }: { children: ReactNode }) {
   }, [showToast]);
 
   const updateUserProfile = useCallback(
-    async (payload: Partial<DemoUser>) => {
+    async (payload: Partial<AppUser>) => {
       const res = await fetch("/api/auth/me", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },

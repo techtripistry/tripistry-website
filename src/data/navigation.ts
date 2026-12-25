@@ -104,7 +104,7 @@ export const HEADER_NAV: NavItem[] = [
   },
   {
     label: "Earners Club",
-    href: "/become-a-host/",
+    href: "/become-an-earner/",
   },
 ];
 

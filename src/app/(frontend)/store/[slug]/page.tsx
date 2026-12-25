@@ -6,6 +6,7 @@ import { getProductBySlug, getPublishedProducts } from "@/lib/cms";
 import { Badge } from "@/components/ui/Badge";
 import { StorePurchaseWidget } from "@/components/listings/BookingWidgets";
 import { ListingMediaGallery } from "@/components/listings/ListingMediaGallery";
+import { EarnerShareBar } from "@/components/listings/EarnerShareBar";
 import { ListingReviewsSection } from "@/components/listings/ListingReviewsSection";
 import { getListingReviews } from "@/lib/reviews";
 
@@ -58,6 +59,14 @@ export default async function StoreDetailPage({
           </Link>
           <span>/</span>
           <span className="text-[#171717] font-medium">{product.title}</span>
+        </div>
+
+        <div className="mb-6">
+          <EarnerShareBar
+            listingType="store"
+            listingSlug={product.slug}
+            listingTitle={product.title}
+          />
         </div>
 
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">

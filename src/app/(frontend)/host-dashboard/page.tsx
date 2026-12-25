@@ -27,6 +27,8 @@ import {
   HostBookingCalendar,
   type HostBookingRecord,
 } from "@/components/host/HostBookingCalendar";
+import { HostReferralsPanel } from "@/components/host/HostReferralsPanel";
+import { useTripistry } from "@/context/TripistryProvider";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { Input, Select, Textarea } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
@@ -169,13 +171,14 @@ function StatusBadge({ status }: { status: HostListing["status"] }) {
 
 export default function HostDashboardPage() {
   const router = useRouter();
+  const { refreshSession } = useTripistry();
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<HostProfile | null>(null);
   const [listings, setListings] = useState<HostListing[]>([]);
   const [hostBookings, setHostBookings] = useState<HostBookingItem[]>([]);
   const [blackouts, setBlackouts] = useState<HostBlackout[]>([]);
   const [activeTab, setActiveTab] = useState<
-    "listings" | "bookings" | "calendar" | "availability" | "profile"
+    "listings" | "bookings" | "calendar" | "availability" | "referrals" | "profile"
   >("listings");
   const [bookingFilter, setBookingFilter] = useState<
     "all" | "confirmed" | "upcoming" | "completed"
@@ -629,6 +632,7 @@ export default function HostDashboardPage() {
 
   async function handleLogout() {
     await fetch("/api/host/logout", { method: "POST" });
+    await refreshSession();
     router.push("/host-login");
     router.refresh();
   }
@@ -651,7 +655,7 @@ export default function HostDashboardPage() {
 
   async function handleUpdateBookingStatus(
     bookingId: string,
-    nextStatus: "Upcoming" | "Completed"
+    nextStatus: "Upcoming" | "Checked In" | "Completed"
   ) {
     setFeedback(null);
     setUpdatingBookingId(bookingId);
@@ -1462,6 +1466,7 @@ export default function HostDashboardPage() {
             { id: "bookings" as const, label: `Bookings & History (${hostBookings.length})`, icon: CalendarCheck },
             { id: "calendar" as const, label: "Booking Calendar", icon: Calendar },
             { id: "availability" as const, label: `Availability (${blackouts.length})`, icon: Calendar },
+            { id: "referrals" as const, label: "Referrals & Payouts", icon: CalendarCheck },
             { id: "profile" as const, label: "My Profile", icon: User },
           ].map((t) => (
             <button
@@ -1731,6 +1736,21 @@ export default function HostDashboardPage() {
                         bk.status === "Upcoming") && (
                         <Button
                           type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={updatingBookingId === bk.id}
+                          onClick={() =>
+                            handleUpdateBookingStatus(bk.id, "Checked In")
+                          }
+                        >
+                          Mark Checked In
+                        </Button>
+                      )}
+                      {(bk.status === "Confirmed" ||
+                        bk.status === "Upcoming" ||
+                        bk.status === "Checked In") && (
+                        <Button
+                          type="button"
                           variant="primary"
                           size="sm"
                           disabled={updatingBookingId === bk.id}
@@ -1844,6 +1864,8 @@ export default function HostDashboardPage() {
             </div>
           </div>
         )}
+
+        {activeTab === "referrals" && <HostReferralsPanel />}
 
         {activeTab === "profile" && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

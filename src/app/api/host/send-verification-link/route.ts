@@ -5,12 +5,16 @@ import { ensureHostSchema } from "@/lib/host-db";
 import { createRawToken } from "@/lib/host-auth";
 import { sendHostVerificationLinkEmail } from "@/lib/host-emails";
 import { normalizeEmail } from "@/lib/otp";
+import { enforceRateLimit, RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 
 const schema = z.object({
   email: z.string().email("Please enter a valid email address."),
 });
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, RATE_LIMIT_POLICIES.otpSend);
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await request.json();

@@ -153,6 +153,18 @@ export default function LoginPage() {
                   Host Login
                 </Link>
                 <Link
+                  href="/earner-login"
+                  className="inline-flex items-center justify-center rounded-[8px] border border-[#E8E7E2] bg-[#FAF9F5] px-3 py-1.5 text-[12px] font-semibold text-[#171717] transition-colors hover:border-[#056CB9]/40 hover:bg-[#EAF4FB] hover:text-[#056CB9]"
+                >
+                  Earner Login
+                </Link>
+                <Link
+                  href="/become-an-earner"
+                  className="inline-flex items-center justify-center rounded-[8px] border border-[#056CB9]/30 bg-[#EAF4FB] px-3 py-1.5 text-[12px] font-semibold text-[#056CB9] transition-colors hover:bg-[#056CB9] hover:text-white"
+                >
+                  Become an Earner
+                </Link>
+                <Link
                   href="/admin-portal/login"
                   className="inline-flex items-center justify-center rounded-[8px] border border-[#E8E7E2] bg-[#FAF9F5] px-3 py-1.5 text-[12px] font-semibold text-[#171717] transition-colors hover:border-[#056CB9]/40 hover:bg-[#EAF4FB] hover:text-[#056CB9]"
                 >

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { adjustCommissionsForRefundOrCancellation } from "@/lib/commissions";
 import { getSessionUser } from "@/lib/host-auth";
-import { ensureHostSchema } from "@/lib/host-db";
+import { ensureHostSchema, withHostTransaction } from "@/lib/host-db";
 import {
   sendBookingCancelledNotification,
   sendHostBookingCancelledEmail,
@@ -128,23 +129,32 @@ export async function POST(
   const reasonLabel = parsed.data.reason;
   const reasonNotes = parsed.data.notes?.trim() || null;
 
-  await pool.query(
-    `UPDATE customer_bookings
-     SET status = 'Cancelled',
-         cancellation_reason = $1,
-         cancellation_notes = $2,
-         cancelled_by = $3,
-         cancelled_at = NOW(),
-         refund_eligible_amount = $4
-     WHERE id = $5`,
-    [
-      reasonLabel,
-      reasonNotes,
-      session.role === "ADMIN" ? "admin" : "customer",
-      refundEligibleInr,
+  await withHostTransaction(async (client) => {
+    await client.query(
+      `UPDATE customer_bookings
+       SET status = 'Cancelled',
+           cancellation_reason = $1,
+           cancellation_notes = $2,
+           cancelled_by = $3,
+           cancelled_at = NOW(),
+           refund_eligible_amount = $4
+       WHERE id = $5`,
+      [
+        reasonLabel,
+        reasonNotes,
+        session.role === "ADMIN" ? "admin" : "customer",
+        refundEligibleInr,
+        bk.id,
+      ]
+    );
+    await adjustCommissionsForRefundOrCancellation(
+      client,
       bk.id,
-    ]
-  );
+      0,
+      true,
+      `Booking cancelled: ${reasonLabel}`
+    );
+  });
 
   let autoRefundInitiated = false;
   let refundId: string | undefined;

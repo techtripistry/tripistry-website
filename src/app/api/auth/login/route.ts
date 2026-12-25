@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ensureHostSchema } from "@/lib/host-db";
 import { normalizeAppRole, setSessionCookie, verifyPassword } from "@/lib/host-auth";
 import { normalizeEmail } from "@/lib/otp";
+import { enforceRateLimit, RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 
 const schema = z.object({
   email: z.string().email("Valid email address is required."),
@@ -10,6 +11,9 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, RATE_LIMIT_POLICIES.authLogin);
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -37,7 +41,7 @@ export async function POST(request: Request) {
   }>(
     `SELECT id, email, password_hash, role, account_status
      FROM app_users
-     WHERE email = $1 AND role IN ('CUSTOMER', 'HOST')
+     WHERE email = $1 AND role IN ('CUSTOMER', 'HOST', 'EARNER')
      LIMIT 1`,
     [email]
   );

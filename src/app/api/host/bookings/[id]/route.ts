@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import {
+  adjustCommissionsForRefundOrCancellation,
+  scheduleCommissionEligibilityOnCompletion,
+} from "@/lib/commissions";
 import { getSessionUser } from "@/lib/host-auth";
-import { ensureHostSchema } from "@/lib/host-db";
+import { ensureHostSchema, withHostTransaction } from "@/lib/host-db";
 import { sendBookingStatusUpdateNotification } from "@/lib/host-emails";
 import type { CartItem } from "@/types";
 
 const statusSchema = z.object({
-  status: z.enum(["Confirmed", "Upcoming", "Completed", "Cancelled"]),
+  status: z.enum(["Confirmed", "Upcoming", "Checked In", "Completed", "Cancelled"]),
 });
 
 export async function PATCH(
@@ -65,10 +69,44 @@ export async function PATCH(
     }
   }
 
-  await pool.query("UPDATE customer_bookings SET status = $1 WHERE id = $2", [
-    parsed.data.status,
-    bk.id,
-  ]);
+  await withHostTransaction(async (client) => {
+    if (parsed.data.status === "Checked In") {
+      await client.query(
+        `UPDATE customer_bookings
+         SET status = 'Checked In', checked_in_at = COALESCE(checked_in_at, NOW())
+         WHERE id = $1`,
+        [bk.id]
+      );
+    } else if (parsed.data.status === "Completed") {
+      const completedAt = new Date();
+      await client.query(
+        `UPDATE customer_bookings
+         SET status = 'Completed', completed_at = COALESCE(completed_at, $2)
+         WHERE id = $1`,
+        [bk.id, completedAt.toISOString()]
+      );
+      await scheduleCommissionEligibilityOnCompletion(client, bk.id, completedAt);
+    } else if (parsed.data.status === "Cancelled") {
+      await client.query(
+        `UPDATE customer_bookings
+         SET status = 'Cancelled', cancelled_at = COALESCE(cancelled_at, NOW())
+         WHERE id = $1`,
+        [bk.id]
+      );
+      await adjustCommissionsForRefundOrCancellation(
+        client,
+        bk.id,
+        0,
+        true,
+        `Marked Cancelled by ${session.role}`
+      );
+    } else {
+      await client.query("UPDATE customer_bookings SET status = $1 WHERE id = $2", [
+        parsed.data.status,
+        bk.id,
+      ]);
+    }
+  });
 
   void sendBookingStatusUpdateNotification({
     bookingId: bk.id,

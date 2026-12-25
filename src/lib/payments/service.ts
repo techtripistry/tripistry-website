@@ -1,7 +1,13 @@
 import crypto from "node:crypto";
+import {
+  adjustCommissionsForRefundOrCancellation,
+  recordCommissionsForConfirmedBooking,
+  type EarnerCommissionEventPayload,
+} from "@/lib/commissions";
 import { ensureHostSchema, withHostTransaction } from "@/lib/host-db";
 import {
   sendBookingConfirmationEmail,
+  sendEarnerCommissionEarnedEmail,
   sendHostNewBookingEmail,
   sendPaymentFailedNotification,
   sendPaymentSuccessAndInvoiceNotification,
@@ -185,6 +191,7 @@ export class PaymentService {
       );
     }
 
+    let earnerNotifications: EarnerCommissionEventPayload[] = [];
     const booking = await withHostTransaction(async (client) => {
       await client.query(
         `UPDATE payment_transactions
@@ -227,8 +234,19 @@ export class PaymentService {
                    subtotal, service_fee, total, total_commission, total_host_payout, notes`,
         [tx.booking_id]
       );
+      const commissionRes = await recordCommissionsForConfirmedBooking(
+        client,
+        tx.booking_id
+      );
+      earnerNotifications = commissionRes.earnerNotifications;
       return bkRes.rows[0];
     });
+
+    if (earnerNotifications.length > 0) {
+      void Promise.all(
+        earnerNotifications.map((ev) => sendEarnerCommissionEarnedEmail(ev))
+      );
+    }
 
     // Send confirmation email to customer and notifications to external hosts
     const items = Array.isArray(booking.items) ? booking.items : [];
@@ -344,6 +362,17 @@ export class PaymentService {
             [txRes.rows[0].booking_id]
           );
           if (bkPaid.rows[0]) {
+            const webhookComm = await recordCommissionsForConfirmedBooking(
+              client,
+              txRes.rows[0].booking_id
+            );
+            if (webhookComm.earnerNotifications.length > 0) {
+              void Promise.all(
+                webhookComm.earnerNotifications.map((ev) =>
+                  sendEarnerCommissionEarnedEmail(ev)
+                )
+              );
+            }
             void sendPaymentSuccessAndInvoiceNotification({
               bookingId: txRes.rows[0].booking_id,
               userId: bkPaid.rows[0].user_id,
@@ -549,6 +578,13 @@ export class PaymentService {
          WHERE id = $3
          RETURNING user_id, reference_code, customer_name, customer_email`,
         [nextTxStatus, isFull, tx.booking_id, retainRatio]
+      );
+      await adjustCommissionsForRefundOrCancellation(
+        client,
+        tx.booking_id,
+        retainRatio,
+        isFull,
+        params.reason || (isFull ? "Full refund issued" : "Partial refund issued")
       );
       return bkRef.rows[0];
     });

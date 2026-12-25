@@ -11,6 +11,7 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { StayBookingWidget } from "@/components/listings/BookingWidgets";
 import { ListingMediaGallery } from "@/components/listings/ListingMediaGallery";
+import { EarnerShareBar } from "@/components/listings/EarnerShareBar";
 import { ListingReviewsSection } from "@/components/listings/ListingReviewsSection";
 import { GoaListingsMap } from "@/components/map/GoaListingsMap";
 import { getListingReviews } from "@/lib/reviews";
@@ -100,6 +101,12 @@ export default async function StayDetailPage({
             title: stay.fileTitles?.[url],
           }))}
           title={stay.title}
+        />
+
+        <EarnerShareBar
+          listingType="stay"
+          listingSlug={stay.slug}
+          listingTitle={stay.title}
         />
 
         {/* Details & Booking Widget */}

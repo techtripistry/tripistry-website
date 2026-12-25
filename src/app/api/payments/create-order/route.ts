@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -18,6 +19,8 @@ import { sendBookingInitiatedNotification } from "@/lib/host-emails";
 import { getActivePaymentProvider } from "@/lib/payments/config";
 import { PaymentService } from "@/lib/payments/service";
 import { getPayingGuestCount, normalizeGuestBreakdown } from "@/lib/pricing";
+import { enforceRateLimit, RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
+import { AFFILIATE_COOKIE_NAME, parseAffiliateCookie } from "@/lib/referrals";
 import { calculateNights } from "@/lib/utils";
 import type { CartItem } from "@/types";
 
@@ -66,6 +69,9 @@ function rangesOverlap(
 }
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, RATE_LIMIT_POLICIES.checkoutOrder);
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -332,6 +338,12 @@ export async function POST(request: Request) {
   let totalCommission = 0;
   let totalHostPayout = 0;
 
+  const cookieStore = await cookies();
+  const attrMap = parseAffiliateCookie(
+    cookieStore.get(AFFILIATE_COOKIE_NAME)?.value
+  );
+  const attributedLinkIds = new Set<string>();
+
   const enrichedItems: CartItem[] = verifiedItems.map((item) => {
     const ownerType: OwnerType = ownerTypeMap.get(item.slug) ?? "internal";
     const lineAmount = item.unitPrice * item.quantity;
@@ -343,7 +355,26 @@ export async function POST(request: Request) {
     });
     totalCommission += calc.commissionAmount;
     totalHostPayout += calc.hostPayoutAmount;
-    return { ...item, ...calc };
+
+    const attr = attrMap.items[item.slug];
+    if (attr?.linkId) attributedLinkIds.add(attr.linkId);
+
+    return {
+      ...item,
+      ...calc,
+      ...(attr
+        ? {
+            affiliateLinkId: attr.linkId,
+            attributionClickId: attr.clickId,
+            earnerUserId: attr.earnerUserId,
+            earnerReferralCode: attr.earnerReferralCode,
+            hostReferralCode: attr.hostReferralCode,
+            attributionSource: attr.source,
+            attributionChannel: attr.channel || "direct",
+            attributionClickedAt: new Date(attr.clickedAt).toISOString(),
+          }
+        : { attributionSource: "direct" as const }),
+    };
   });
 
   const bookingId = crypto.randomUUID();
@@ -398,6 +429,26 @@ export async function POST(request: Request) {
       totalInr: total,
       providerOrderId: gatewayOrder.providerOrderId,
     });
+
+    if (attributedLinkIds.size > 0) {
+      const buyerEmailLower = data.customerEmail.trim().toLowerCase();
+      void pool
+        .query(
+          `UPDATE affiliate_links al
+           SET leads_count = al.leads_count + 1, updated_at = NOW()
+           FROM earner_profiles ep
+           JOIN app_users u ON u.id = ep.user_id
+           WHERE al.id = ANY($1::uuid[])
+             AND al.is_active = TRUE
+             AND ep.user_id = al.earner_user_id
+             AND ep.status = 'approved'
+             AND u.account_status != 'suspended'
+             AND ($2::uuid IS NULL OR ep.user_id != $2::uuid)
+             AND LOWER(ep.email) != $3`,
+          [Array.from(attributedLinkIds), session?.userId ?? null, buyerEmailLower]
+        )
+        .catch(() => {});
+    }
 
     return NextResponse.json(
       {

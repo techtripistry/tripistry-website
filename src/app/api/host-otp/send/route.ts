@@ -17,12 +17,16 @@ import {
   sealToken,
   unsealToken,
 } from "@/lib/otp";
+import { enforceRateLimit, RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 
 const sendSchema = z.object({
   email: z.string().email("Please enter a valid email address."),
 });
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, RATE_LIMIT_POLICIES.otpSend);
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await request.json();

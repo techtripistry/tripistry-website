@@ -31,9 +31,29 @@ export function MobileBottomNav() {
     router.push("/?reels=1");
   }
 
-  const accountHref = hydrated && user.signedIn ? "/account" : "/login";
+  const accountHref = !hydrated || !user.signedIn
+    ? "/login"
+    : user.role === "HOST"
+      ? "/host-dashboard"
+      : user.role === "EARNER"
+        ? "/earner-dashboard"
+        : user.role === "ADMIN"
+          ? "/admin-portal"
+          : "/account";
+  const accountLabel = !hydrated || !user.signedIn
+    ? "Sign In"
+    : user.role === "HOST"
+      ? "Tripister"
+      : user.role === "EARNER"
+        ? "Earner"
+        : user.role === "ADMIN"
+          ? "Admin"
+          : "Account";
   const accountActive =
     isActivePath("/account") ||
+    isActivePath("/host-dashboard") ||
+    isActivePath("/earner-dashboard") ||
+    isActivePath("/admin-portal") ||
     isActivePath("/login") ||
     isActivePath("/register");
 
@@ -153,7 +173,7 @@ export function MobileBottomNav() {
               className="h-5 w-5"
               strokeWidth={accountActive ? 2.3 : 1.8}
             />
-            <span>Account</span>
+            <span>{accountLabel}</span>
             <span
               aria-hidden="true"
               className={cn(
