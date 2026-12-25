@@ -7,10 +7,15 @@ import {
   getHostBySlug,
   getPublishedExperiences,
   getPublishedHosts,
+  getPublishedRentals,
   getPublishedStays,
 } from "@/lib/cms";
+import { getReviewsForListingSlugs } from "@/lib/reviews";
 import { Badge } from "@/components/ui/Badge";
 import { ExperienceCard, StayCard } from "@/components/listings/Cards";
+import { ListingReviewsSection } from "@/components/listings/ListingReviewsSection";
+
+export const dynamic = "force-dynamic";
 
 export async function generateStaticParams() {
   const hosts = await getPublishedHosts();
@@ -37,10 +42,11 @@ export default async function HostProfilePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [host, stays, experiences] = await Promise.all([
+  const [host, stays, experiences, rentals] = await Promise.all([
     getHostBySlug(slug),
     getPublishedStays(),
     getPublishedExperiences(),
+    getPublishedRentals(),
   ]);
   if (!host) notFound();
 
@@ -50,6 +56,18 @@ export default async function HostProfilePage({
   const hostExperiences = experiences.filter(
     (e) => e.hostId === host.id || e.hostId === host.slug
   );
+  const hostRentals = rentals.filter((r) =>
+    r.slug && hostStays.every((s) => s.slug !== r.slug) ? false : false
+  );
+  const hostReviewData = await getReviewsForListingSlugs([
+    ...hostStays.map((s) => s.slug),
+    ...hostExperiences.map((e) => e.slug),
+    ...hostRentals.map((r) => r.slug),
+  ]);
+  const displayRating =
+    hostReviewData.reviewCount > 0 ? hostReviewData.averageRating : host.rating;
+  const displayReviewCount =
+    hostReviewData.reviewCount > 0 ? hostReviewData.reviewCount : host.reviewCount;
 
   return (
     <section className="py-10 md:py-16">
@@ -125,13 +143,13 @@ export default async function HostProfilePage({
             <div className="rounded-[12px] border border-[#E8E7E2] bg-[#FAF9F5] px-5 py-3.5 text-center shrink-0">
               <div className="inline-flex items-center gap-1.5 text-[22px] font-bold text-[#171717]">
                 <Star className="h-5 w-5 fill-[#056CB9] text-[#056CB9]" />
-                {host.rating > 0 && host.reviewCount > 0
-                  ? host.rating.toFixed(2)
+                {displayRating > 0 && displayReviewCount > 0
+                  ? displayRating.toFixed(2)
                   : "No rating"}
               </div>
               <p className="text-[12px] text-[#666666]">
-                {host.reviewCount > 0
-                  ? `${host.reviewCount} verified reviews · `
+                {displayReviewCount > 0
+                  ? `${displayReviewCount} verified review${displayReviewCount === 1 ? "" : "s"} · `
                   : "No reviews yet · "}
                 Since {host.memberSince}
               </p>
@@ -177,6 +195,14 @@ export default async function HostProfilePage({
             </div>
           </div>
         )}
+
+        <div className="mt-12">
+          <ListingReviewsSection
+            reviews={hostReviewData.reviews}
+            averageRating={displayRating}
+            reviewCount={displayReviewCount}
+          />
+        </div>
       </div>
     </section>
   );

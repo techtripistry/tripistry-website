@@ -32,6 +32,8 @@ interface ApprovedListingRow {
   lat: number;
   lng: number;
   host_profile_id: string | null;
+  avg_rating?: string | number | null;
+  review_count?: string | number | null;
 }
 
 function mergeImagesAndVideos(images?: string[], videos?: string[]): string[] {
@@ -88,8 +90,8 @@ function mapStayRow(r: ApprovedListingRow): Stay {
     region: (r.region || "North Goa") as GoaRegion,
     category,
     pricePerNight: r.price,
-    rating: 0,
-    reviewCount: 0,
+    rating: Number(Number(r.avg_rating || 0).toFixed(2)),
+    reviewCount: Number(r.review_count || 0),
     bedrooms,
     bathrooms: bedrooms,
     maxGuests: r.max_guests || 4,
@@ -137,8 +139,8 @@ function mapExperienceRow(r: ApprovedListingRow): Experience {
     pricePerPerson: r.price,
     duration: r.duration || "3 hours",
     groupSize: `Up to ${r.max_guests || 8} guests`,
-    rating: 0,
-    reviewCount: 0,
+    rating: Number(Number(r.avg_rating || 0).toFixed(2)),
+    reviewCount: Number(r.review_count || 0),
     image: images[0],
     gallery,
     fileTitles: r.file_titles || {},
@@ -185,8 +187,8 @@ function mapRentalRow(r: ApprovedListingRow): Rental {
     priceUnit,
     capacity: `Up to ${r.max_guests || 6} guests`,
     driverOption: category === "Private Yacht Charter" || category === "Chauffeur Cab & Transfer",
-    rating: 0,
-    reviewCount: 0,
+    rating: Number(Number(r.avg_rating || 0).toFixed(2)),
+    reviewCount: Number(r.review_count || 0),
     image: images[0],
     gallery,
     fileTitles: r.file_titles || {},
@@ -209,9 +211,18 @@ export async function getApprovedHostStays(): Promise<Stay[]> {
   try {
     const pool = await ensureHostSchema();
     const res = await pool.query<ApprovedListingRow>(
-      `SELECT * FROM host_listings
-       WHERE listing_type = 'stay' AND status = 'approved'
-       ORDER BY created_at DESC`
+      `SELECT hl.*, COALESCE(rev.avg_rating, 0) AS avg_rating, COALESCE(rev.review_count, 0) AS review_count
+       FROM host_listings hl
+       LEFT JOIN (
+         SELECT LOWER(listing_slug) AS slug_key,
+                AVG(rating)::numeric(4,2) AS avg_rating,
+                COUNT(*)::int AS review_count
+         FROM listing_reviews
+         WHERE status = 'approved'
+         GROUP BY LOWER(listing_slug)
+       ) rev ON rev.slug_key = LOWER(hl.slug)
+       WHERE hl.listing_type = 'stay' AND hl.status = 'approved'
+       ORDER BY hl.created_at DESC`
     );
     return res.rows.map(mapStayRow);
   } catch {
@@ -273,8 +284,17 @@ export async function getApprovedHostStayBySlug(
   try {
     const pool = await ensureHostSchema();
     const res = await pool.query<ApprovedListingRow>(
-      `SELECT * FROM host_listings
-       WHERE slug = $1 AND listing_type = 'stay' AND status = 'approved'
+      `SELECT hl.*, COALESCE(rev.avg_rating, 0) AS avg_rating, COALESCE(rev.review_count, 0) AS review_count
+       FROM host_listings hl
+       LEFT JOIN (
+         SELECT LOWER(listing_slug) AS slug_key,
+                AVG(rating)::numeric(4,2) AS avg_rating,
+                COUNT(*)::int AS review_count
+         FROM listing_reviews
+         WHERE status = 'approved'
+         GROUP BY LOWER(listing_slug)
+       ) rev ON rev.slug_key = LOWER(hl.slug)
+       WHERE LOWER(hl.slug) = LOWER($1) AND hl.listing_type = 'stay' AND hl.status = 'approved'
        LIMIT 1`,
       [slug]
     );
@@ -289,9 +309,18 @@ export async function getApprovedHostExperiences(): Promise<Experience[]> {
   try {
     const pool = await ensureHostSchema();
     const res = await pool.query<ApprovedListingRow>(
-      `SELECT * FROM host_listings
-       WHERE listing_type = 'experience' AND status = 'approved'
-       ORDER BY created_at DESC`
+      `SELECT hl.*, COALESCE(rev.avg_rating, 0) AS avg_rating, COALESCE(rev.review_count, 0) AS review_count
+       FROM host_listings hl
+       LEFT JOIN (
+         SELECT LOWER(listing_slug) AS slug_key,
+                AVG(rating)::numeric(4,2) AS avg_rating,
+                COUNT(*)::int AS review_count
+         FROM listing_reviews
+         WHERE status = 'approved'
+         GROUP BY LOWER(listing_slug)
+       ) rev ON rev.slug_key = LOWER(hl.slug)
+       WHERE hl.listing_type = 'experience' AND hl.status = 'approved'
+       ORDER BY hl.created_at DESC`
     );
     return res.rows.map(mapExperienceRow);
   } catch {
@@ -306,8 +335,17 @@ export async function getApprovedHostExperienceBySlug(
   try {
     const pool = await ensureHostSchema();
     const res = await pool.query<ApprovedListingRow>(
-      `SELECT * FROM host_listings
-       WHERE slug = $1 AND listing_type = 'experience' AND status = 'approved'
+      `SELECT hl.*, COALESCE(rev.avg_rating, 0) AS avg_rating, COALESCE(rev.review_count, 0) AS review_count
+       FROM host_listings hl
+       LEFT JOIN (
+         SELECT LOWER(listing_slug) AS slug_key,
+                AVG(rating)::numeric(4,2) AS avg_rating,
+                COUNT(*)::int AS review_count
+         FROM listing_reviews
+         WHERE status = 'approved'
+         GROUP BY LOWER(listing_slug)
+       ) rev ON rev.slug_key = LOWER(hl.slug)
+       WHERE LOWER(hl.slug) = LOWER($1) AND hl.listing_type = 'experience' AND hl.status = 'approved'
        LIMIT 1`,
       [slug]
     );
@@ -322,9 +360,18 @@ export async function getApprovedHostRentals(): Promise<Rental[]> {
   try {
     const pool = await ensureHostSchema();
     const res = await pool.query<ApprovedListingRow>(
-      `SELECT * FROM host_listings
-       WHERE listing_type = 'rental' AND status = 'approved'
-       ORDER BY created_at DESC`
+      `SELECT hl.*, COALESCE(rev.avg_rating, 0) AS avg_rating, COALESCE(rev.review_count, 0) AS review_count
+       FROM host_listings hl
+       LEFT JOIN (
+         SELECT LOWER(listing_slug) AS slug_key,
+                AVG(rating)::numeric(4,2) AS avg_rating,
+                COUNT(*)::int AS review_count
+         FROM listing_reviews
+         WHERE status = 'approved'
+         GROUP BY LOWER(listing_slug)
+       ) rev ON rev.slug_key = LOWER(hl.slug)
+       WHERE hl.listing_type = 'rental' AND hl.status = 'approved'
+       ORDER BY hl.created_at DESC`
     );
     return res.rows.map(mapRentalRow);
   } catch {
@@ -339,8 +386,17 @@ export async function getApprovedHostRentalBySlug(
   try {
     const pool = await ensureHostSchema();
     const res = await pool.query<ApprovedListingRow>(
-      `SELECT * FROM host_listings
-       WHERE slug = $1 AND listing_type = 'rental' AND status = 'approved'
+      `SELECT hl.*, COALESCE(rev.avg_rating, 0) AS avg_rating, COALESCE(rev.review_count, 0) AS review_count
+       FROM host_listings hl
+       LEFT JOIN (
+         SELECT LOWER(listing_slug) AS slug_key,
+                AVG(rating)::numeric(4,2) AS avg_rating,
+                COUNT(*)::int AS review_count
+         FROM listing_reviews
+         WHERE status = 'approved'
+         GROUP BY LOWER(listing_slug)
+       ) rev ON rev.slug_key = LOWER(hl.slug)
+       WHERE LOWER(hl.slug) = LOWER($1) AND hl.listing_type = 'rental' AND hl.status = 'approved'
        LIMIT 1`,
       [slug]
     );
@@ -358,6 +414,8 @@ interface ApprovedHostProfileRow {
   location: string;
   description: string;
   created_at: Date;
+  avg_rating?: string | number | null;
+  review_count?: string | number | null;
 }
 
 function mapHostProfileRow(r: ApprovedHostProfileRow): Host {
@@ -374,8 +432,8 @@ function mapHostProfileRow(r: ApprovedHostProfileRow): Host {
     memberSince: String(year),
     languages: ["English", "Hindi", "Konkani"],
     responseTime: "Within 1 hour",
-    rating: 0,
-    reviewCount: 0,
+    rating: Number(Number(r.avg_rating || 0).toFixed(2)),
+    reviewCount: Number(r.review_count || 0),
     verified: true,
     avatar: r.profile_image || "/images/logo.png",
     coverImage: "/images/villa-assagao.jpg",
@@ -389,10 +447,21 @@ export async function getApprovedHostProfiles(): Promise<Host[]> {
   try {
     const pool = await ensureHostSchema();
     const res = await pool.query<ApprovedHostProfileRow>(
-      `SELECT id, full_name, profile_image, offering_categories, location, description, created_at
-       FROM host_profiles
-       WHERE status = 'approved'
-       ORDER BY created_at DESC`
+      `SELECT hp.id, hp.full_name, hp.profile_image, hp.offering_categories, hp.location, hp.description, hp.created_at,
+              COALESCE(rev.avg_rating, 0) AS avg_rating,
+              COALESCE(rev.review_count, 0) AS review_count
+       FROM host_profiles hp
+       LEFT JOIN (
+         SELECT hl.host_profile_id,
+                AVG(lr.rating)::numeric(4,2) AS avg_rating,
+                COUNT(lr.id)::int AS review_count
+         FROM host_listings hl
+         JOIN listing_reviews lr ON LOWER(lr.listing_slug) = LOWER(hl.slug) AND lr.status = 'approved'
+         WHERE hl.host_profile_id IS NOT NULL
+         GROUP BY hl.host_profile_id
+       ) rev ON rev.host_profile_id = hp.id
+       WHERE hp.status = 'approved'
+       ORDER BY hp.created_at DESC`
     );
     return res.rows.map(mapHostProfileRow);
   } catch {
@@ -410,9 +479,20 @@ export async function getApprovedHostProfileByIdOrSlug(
   try {
     const pool = await ensureHostSchema();
     const res = await pool.query<ApprovedHostProfileRow>(
-      `SELECT id, full_name, profile_image, offering_categories, location, description, created_at
-       FROM host_profiles
-       WHERE id = $1 AND status = 'approved'
+      `SELECT hp.id, hp.full_name, hp.profile_image, hp.offering_categories, hp.location, hp.description, hp.created_at,
+              COALESCE(rev.avg_rating, 0) AS avg_rating,
+              COALESCE(rev.review_count, 0) AS review_count
+       FROM host_profiles hp
+       LEFT JOIN (
+         SELECT hl.host_profile_id,
+                AVG(lr.rating)::numeric(4,2) AS avg_rating,
+                COUNT(lr.id)::int AS review_count
+         FROM host_listings hl
+         JOIN listing_reviews lr ON LOWER(lr.listing_slug) = LOWER(hl.slug) AND lr.status = 'approved'
+         WHERE hl.host_profile_id IS NOT NULL
+         GROUP BY hl.host_profile_id
+       ) rev ON rev.host_profile_id = hp.id
+       WHERE hp.id = $1 AND hp.status = 'approved'
        LIMIT 1`,
       [idOrSlug]
     );
