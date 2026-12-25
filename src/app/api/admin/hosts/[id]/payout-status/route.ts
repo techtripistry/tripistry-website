@@ -36,7 +36,7 @@ export async function POST(
   const res = await pool.query<{ id: string }>(
     `UPDATE host_payout_accounts
      SET verification_status = $1, updated_at = NOW()
-     WHERE host_user_id = $2 OR id::text = $2
+     WHERE host_user_id::text = $2 OR id::text = $2
      RETURNING id`,
     [parsed.data.status, id]
   );
