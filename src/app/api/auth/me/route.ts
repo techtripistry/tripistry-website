@@ -53,6 +53,23 @@ export async function GET() {
         city: custRes.rows[0].city,
       };
     }
+  } else if (session.role === "EARNER") {
+    const earnerRes = await pool.query<{
+      full_name: string;
+      phone: string;
+      city: string;
+    }>(
+      "SELECT full_name, phone, city FROM earner_profiles WHERE user_id = $1 LIMIT 1",
+      [session.userId]
+    );
+    if (earnerRes.rows[0]) {
+      profile = {
+        ...profile,
+        name: earnerRes.rows[0].full_name,
+        phone: earnerRes.rows[0].phone,
+        city: earnerRes.rows[0].city,
+      };
+    }
   } else if (session.role === "ADMIN") {
     profile = {
       ...profile,

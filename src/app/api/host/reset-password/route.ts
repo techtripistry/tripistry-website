@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withHostTransaction } from "@/lib/host-db";
 import { hashPassword, hashRawToken } from "@/lib/host-auth";
 import { sendPasswordChangedEmail } from "@/lib/host-emails";
+import { enforceRateLimit, RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 
 const schema = z
   .object({
@@ -16,6 +17,9 @@ const schema = z
   });
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, RATE_LIMIT_POLICIES.passwordReset);
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await request.json();

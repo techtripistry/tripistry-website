@@ -87,7 +87,7 @@ async function compressProfileImage(file: File): Promise<string> {
 }
 
 export default function BecomeAHostPage() {
-  const { showToast } = useTripistry();
+  const { showToast, refreshSession } = useTripistry();
 
   // Step 1: Email Verification (Link or OTP)
   const [email, setEmail] = useState("");
@@ -125,6 +125,7 @@ export default function BecomeAHostPage() {
   const [coords, setCoords] = useState({ lat: 15.5736, lng: 73.7407 });
   const [listingTitle, setListingTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [referralCode, setReferralCode] = useState("");
   const [acceptedPolicies, setAcceptedPolicies] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -132,6 +133,7 @@ export default function BecomeAHostPage() {
     email: string;
     fullName: string;
     listingTitle: string;
+    referralCode?: string;
   } | null>(null);
 
   // Verify ?verifyToken=... from verification email link OR restore cookie status
@@ -448,6 +450,7 @@ export default function BecomeAHostPage() {
           lng: coords.lng,
           listingTitle: listingTitle.trim(),
           description: description.trim(),
+          referralCode: referralCode.trim().toUpperCase() || undefined,
         }),
       });
       const data = await res.json();
@@ -458,10 +461,12 @@ export default function BecomeAHostPage() {
         return;
       }
 
+      await refreshSession();
       setRegisteredHost({
         email: verifiedEmail.trim(),
         fullName: fullName.trim(),
         listingTitle: listingTitle.trim(),
+        referralCode: data.profile?.referralCode,
       });
       showToast("Welcome to Tripistry! Host account created.", "success");
     } catch {
@@ -969,6 +974,13 @@ export default function BecomeAHostPage() {
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Share highlights, capacity, pricing range, and amenities..."
                       required
+                    />
+
+                    <Input
+                      label="Referred by a Host? Referral Code (Optional)"
+                      value={referralCode}
+                      onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                      placeholder="e.g., TRP-A9K2M"
                     />
 
                     {/* Consent Checkbox */}

@@ -39,7 +39,7 @@ export async function GET(request: Request) {
 
   const pool = await ensureHostSchema();
 
-  const [bookingsRes, hostsRes, listingsRes] = await Promise.all([
+  const [bookingsRes, hostsRes, listingsRes, earnersRes] = await Promise.all([
     pool.query<{
       id: string;
       reference_code: string;
@@ -98,7 +98,17 @@ export async function GET(request: Request) {
       host_profile_id: string | null;
       status: string;
     }>("SELECT id, slug, host_profile_id, status FROM host_listings"),
+    pool.query<{
+      user_id: string;
+      full_name: string;
+      referral_code: string;
+    }>("SELECT user_id, full_name, referral_code FROM earner_profiles"),
   ]);
+
+  const earnerByUserId = new Map<string, { fullName: string; referralCode: string }>();
+  for (const e of earnersRes.rows) {
+    earnerByUserId.set(e.user_id, { fullName: e.full_name, referralCode: e.referral_code });
+  }
 
   let grossRevenue = 0;
   let totalServiceFees = 0;
@@ -277,6 +287,22 @@ export async function GET(request: Request) {
       timeSeriesMap.set(dateKey, ts);
     }
 
+    const referralMap = new Map<string, { earnerName: string; earnerCode: string; channel: string }>();
+    for (const item of items) {
+      if (item.earnerUserId) {
+        const earner = earnerByUserId.get(item.earnerUserId);
+        const channel = item.attributionChannel || "direct";
+        const key = `${item.earnerUserId}:${channel}`;
+        if (!referralMap.has(key)) {
+          referralMap.set(key, {
+            earnerName: earner?.fullName || "Earner",
+            earnerCode: earner?.referralCode || item.earnerUserId.slice(0, 8),
+            channel,
+          });
+        }
+      }
+    }
+
     return {
       id: b.id,
       referenceCode: b.reference_code,
@@ -292,6 +318,7 @@ export async function GET(request: Request) {
       totalCommission: b.total_commission,
       totalHostPayout: b.total_host_payout,
       items,
+      referralSources: Array.from(referralMap.values()),
       createdAt: b.created_at,
     };
   });

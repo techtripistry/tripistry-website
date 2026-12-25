@@ -12,12 +12,13 @@ import {
 export const HOST_SESSION_COOKIE = "tripistry_host_session";
 export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
-export type AppRole = "CUSTOMER" | "HOST" | "ADMIN";
+export type AppRole = "CUSTOMER" | "HOST" | "EARNER" | "ADMIN";
 
 export function normalizeAppRole(role: string | undefined | null): AppRole {
   const upper = (role || "").trim().toUpperCase();
   if (upper === "ADMIN" || upper === "SUPER_ADMIN") return "ADMIN";
   if (upper === "HOST") return "HOST";
+  if (upper === "EARNER") return "EARNER";
   return "CUSTOMER";
 }
 
@@ -56,7 +57,7 @@ export function hashRawToken(raw: string): string {
 export async function setSessionCookie(payload: {
   userId: string;
   email: string;
-  role: AppRole | "customer" | "host" | "super_admin";
+  role: AppRole | "customer" | "host" | "earner" | "super_admin";
 }) {
   const store = await cookies();
   const normalizedRole = normalizeAppRole(payload.role);
@@ -155,6 +156,50 @@ export async function requireApprovedHostSession(): Promise<
   }
 
   return { ok: true, session, profileId: profile.id };
+}
+
+export async function requireEarnerSession(): Promise<SessionPayload | null> {
+  const session = await getSessionUser();
+  if (!session || session.role !== "EARNER") return null;
+  return session;
+}
+
+export async function requireApprovedEarnerSession(): Promise<
+  | { ok: true; session: SessionPayload; profileId: string; referralCode: string }
+  | { ok: false; status: 401 | 403; error: string }
+> {
+  const session = await requireEarnerSession();
+  if (!session) {
+    return { ok: false, status: 401, error: "Unauthorized. Please sign in as an earner." };
+  }
+
+  const pool = await ensureHostSchema();
+  const res = await pool.query<{
+    id: string;
+    referral_code: string;
+    status: string;
+    rejection_reason: string | null;
+  }>(
+    "SELECT id, referral_code, status, rejection_reason FROM earner_profiles WHERE user_id = $1 LIMIT 1",
+    [session.userId]
+  );
+  const profile = res.rows[0];
+  if (!profile) {
+    return { ok: false, status: 403, error: "Earner profile not found." };
+  }
+  if (profile.status !== "approved") {
+    const reasonText =
+      profile.status === "rejected" && profile.rejection_reason
+        ? ` Reason: ${profile.rejection_reason}`
+        : "";
+    return {
+      ok: false,
+      status: 403,
+      error: `Your earner account is currently ${profile.status.replace("_", " ")}. Only approved earners can generate affiliate links or earn commissions.${reasonText}`,
+    };
+  }
+
+  return { ok: true, session, profileId: profile.id, referralCode: profile.referral_code };
 }
 
 export async function requireAdminSession(): Promise<SessionPayload | null> {

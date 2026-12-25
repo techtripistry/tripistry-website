@@ -11,6 +11,7 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { ExperienceBookingWidget } from "@/components/listings/BookingWidgets";
 import { ListingMediaGallery } from "@/components/listings/ListingMediaGallery";
+import { EarnerShareBar } from "@/components/listings/EarnerShareBar";
 import { ListingReviewsSection } from "@/components/listings/ListingReviewsSection";
 import { GoaListingsMap } from "@/components/map/GoaListingsMap";
 import { getListingReviews } from "@/lib/reviews";
@@ -77,6 +78,12 @@ export default async function ExperienceDetailPage({
         <h1 className="mt-3 text-[28px] sm:text-[38px] font-bold tracking-tight text-[#171717]">
           {experience.title}
         </h1>
+
+        <EarnerShareBar
+          listingType="experience"
+          listingSlug={experience.slug}
+          listingTitle={experience.title}
+        />
 
         <div className="mt-2 flex flex-wrap items-center gap-4 text-[14px] text-[#666666]">
           <span className="inline-flex items-center gap-1.5">

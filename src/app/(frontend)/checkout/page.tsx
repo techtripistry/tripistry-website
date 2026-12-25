@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { CheckCircle2, Lock, ShieldCheck } from "lucide-react";
 import { useTripistry } from "@/context/TripistryProvider";
-import type { DemoBooking } from "@/types";
+import type { Booking } from "@/types";
 import { formatINR } from "@/lib/utils";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { Input, Textarea } from "@/components/ui/Input";
@@ -52,7 +52,7 @@ export default function CheckoutPage() {
   });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [confirmed, setConfirmed] = useState<DemoBooking | null>(null);
+  const [confirmed, setConfirmed] = useState<Booking | null>(null);
   const [checkoutNonce] = useState(() =>
     typeof crypto !== "undefined" && crypto.randomUUID
       ? crypto.randomUUID().slice(0, 8)
@@ -141,7 +141,7 @@ export default function CheckoutPage() {
             }
             clearCart();
             await refreshSession();
-            setConfirmed(verifyData.booking as DemoBooking);
+            setConfirmed(verifyData.booking as Booking);
             showToast(
               `Booking ${verifyData.booking.referenceCode} confirmed!`,
               "success"

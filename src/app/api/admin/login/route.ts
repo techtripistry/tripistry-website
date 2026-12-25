@@ -6,6 +6,7 @@ import { getPayloadClient } from "@/lib/cms/client";
 import { ensureHostSchema } from "@/lib/host-db";
 import { setSessionCookie, verifyPassword } from "@/lib/host-auth";
 import { cookieOptions, normalizeEmail } from "@/lib/otp";
+import { enforceRateLimit, RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 
 const schema = z.object({
   email: z.string().email("Valid email address is required."),
@@ -13,6 +14,9 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, RATE_LIMIT_POLICIES.authLogin);
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await request.json();

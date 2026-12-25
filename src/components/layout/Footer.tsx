@@ -57,7 +57,15 @@ export function Footer({ settings }: { settings: FooterSettings }) {
     {
       id: "company",
       heading: headings.companyHeading,
-      links: footerLinks.company,
+      links: [
+        ...footerLinks.company,
+        ...(footerLinks.company.some((l) => l.href === "/become-an-earner")
+          ? []
+          : [{ label: "Become an Earner", href: "/become-an-earner" }]),
+        ...(footerLinks.company.some((l) => l.href === "/earner-login")
+          ? []
+          : [{ label: "Earner Login", href: "/earner-login" }]),
+      ],
       colSpan: "lg:col-span-3",
     },
   ];

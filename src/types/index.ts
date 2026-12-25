@@ -198,9 +198,18 @@ export interface CartItem {
   guestBreakdown?: GuestBreakdown;
   metaLabel?: string;
   ownerType?: "internal" | "external";
+  category?: string;
   commissionPercent?: number;
   commissionAmount?: number;
   hostPayoutAmount?: number;
+  affiliateLinkId?: string;
+  attributionClickId?: string;
+  earnerUserId?: string;
+  earnerReferralCode?: string;
+  hostReferralCode?: string;
+  attributionSource?: "earner_affiliate_link" | "host_property_referral" | "direct";
+  attributionChannel?: string;
+  attributionClickedAt?: string;
 }
 
 export interface BookingPaymentTransaction {
@@ -225,11 +234,11 @@ export interface BookingRefundInfo {
   createdAt: string;
 }
 
-export interface DemoBooking {
+export interface Booking {
   id: string;
   referenceCode: string;
   createdAt: string;
-  status: "Pending Payment" | "Confirmed" | "Upcoming" | "Completed" | "Cancelled";
+  status: "Pending Payment" | "Confirmed" | "Upcoming" | "Checked In" | "Completed" | "Cancelled";
   paymentStatus?: "pending" | "paid" | "failed" | "refunded" | "partially_refunded";
   paymentProvider?: string;
   customerName: string;
@@ -243,6 +252,8 @@ export interface DemoBooking {
   total: number;
   totalCommission?: number;
   totalHostPayout?: number;
+  totalEarnerCommission?: number;
+  totalHostReferralReward?: number;
   notes?: string;
   cancellationReason?: string;
   cancellationNotes?: string;
@@ -278,12 +289,12 @@ export interface UserNotification {
   createdAt: string;
 }
 
-export interface DemoUser {
+export interface AppUser {
   name: string;
   email: string;
   phone: string;
   city: string;
-  role?: "CUSTOMER" | "HOST" | "ADMIN";
+  role?: "CUSTOMER" | "HOST" | "EARNER" | "ADMIN";
   signedIn: boolean;
 }
 

@@ -15,6 +15,7 @@ import {
   timingSafeEqualStr,
   unsealToken,
 } from "@/lib/otp";
+import { enforceRateLimit, RATE_LIMIT_POLICIES } from "@/lib/rate-limit";
 
 const verifySchema = z.object({
   email: z.string().email("Invalid email address."),
@@ -25,6 +26,9 @@ const verifySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, RATE_LIMIT_POLICIES.otpVerify);
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await request.json();

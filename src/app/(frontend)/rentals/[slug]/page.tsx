@@ -7,6 +7,7 @@ import { getPublishedRentals, getRentalBySlug } from "@/lib/cms";
 import { Badge } from "@/components/ui/Badge";
 import { RentalBookingWidget } from "@/components/listings/BookingWidgets";
 import { ListingMediaGallery } from "@/components/listings/ListingMediaGallery";
+import { EarnerShareBar } from "@/components/listings/EarnerShareBar";
 import { ListingReviewsSection } from "@/components/listings/ListingReviewsSection";
 import { getListingReviews } from "@/lib/reviews";
 
@@ -93,6 +94,12 @@ export default async function RentalDetailPage({
             title: rental.fileTitles?.[url],
           }))}
           title={rental.title}
+        />
+
+        <EarnerShareBar
+          listingType="rental"
+          listingSlug={rental.slug}
+          listingTitle={rental.title}
         />
 
         <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">

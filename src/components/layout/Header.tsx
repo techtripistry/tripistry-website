@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronDown,
   Heart,
+  LayoutDashboard,
+  LogOut,
   Menu,
   ShoppingBag,
   User,
@@ -16,6 +18,36 @@ import type { NavItem } from "@/data/navigation";
 import { useTripistry } from "@/context/TripistryProvider";
 import { cn } from "@/lib/utils";
 import { buttonStyles } from "@/components/ui/Button";
+
+function getUserRoleMeta(role?: string) {
+  const upper = (role || "CUSTOMER").toUpperCase();
+  if (upper === "HOST") {
+    return {
+      roleLabel: "Tripister",
+      workspaceHref: "/host-dashboard",
+      workspaceLabel: "Tripister Dashboard",
+    };
+  }
+  if (upper === "EARNER") {
+    return {
+      roleLabel: "Earner",
+      workspaceHref: "/earner-dashboard",
+      workspaceLabel: "Earner Dashboard",
+    };
+  }
+  if (upper === "ADMIN") {
+    return {
+      roleLabel: "Admin",
+      workspaceHref: "/admin-portal",
+      workspaceLabel: "Admin Portal",
+    };
+  }
+  return {
+    roleLabel: "Customer",
+    workspaceHref: "/account",
+    workspaceLabel: "My Account",
+  };
+}
 
 function subscribeScroll(callback: () => void) {
   window.addEventListener("scroll", callback, { passive: true });
@@ -36,7 +68,22 @@ export function Header({
   companyName?: string;
 }) {
   const pathname = usePathname();
-  const { cartCount, favorites, user, hydrated } = useTripistry();
+  const router = useRouter();
+  const { cartCount, favorites, user, hydrated, signOut } = useTripistry();
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+
+  const isSignedIn = hydrated && user.signedIn;
+  const roleMeta = getUserRoleMeta(user.role);
+  const firstName = (user.name || user.email?.split("@")[0] || "User").trim().split(/\s+/)[0];
+
+  // Hide Earners Club onboarding link once any user is logged in
+  const visibleNavItems = isSignedIn
+    ? navItems.filter(
+        (item) =>
+          !item.href.startsWith("/become-an-earner") &&
+          !item.href.startsWith("/become-a-host")
+      )
+    : navItems;
   const scrolled = useSyncExternalStore(
     subscribeScroll,
     getScrolledSnapshot,
@@ -71,11 +118,13 @@ export function Header({
       if (e.key === "Escape") {
         setDropdownState({ pathname, label: null });
         setMobileState({ pathname, open: false });
+        setAccountMenuOpen(false);
       }
     }
     function onClickOutside(e: MouseEvent) {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
         setDropdownState({ pathname, label: null });
+        setAccountMenuOpen(false);
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -130,7 +179,7 @@ export function Header({
           aria-label="Primary navigation"
           className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0"
         >
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const cleanPath =
               pathname !== "/" && pathname.endsWith("/")
                 ? pathname.slice(0, -1)
@@ -243,27 +292,17 @@ export function Header({
         {/* Right Utility Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <div className="hidden lg:flex items-center gap-2">
-            {hydrated && user.signedIn && user.role === "HOST" ? (
+            {isSignedIn ? (
               <Link
-                href="/host-dashboard"
+                href={roleMeta.workspaceHref}
                 className={buttonStyles({
                   variant: "primary",
                   size: "sm",
                   className: "h-10 px-3 xl:px-3.5 whitespace-nowrap",
                 })}
               >
-                Tripister Dashboard
-              </Link>
-            ) : hydrated && user.signedIn && user.role === "ADMIN" ? (
-              <Link
-                href="/admin-portal"
-                className={buttonStyles({
-                  variant: "primary",
-                  size: "sm",
-                  className: "h-10 px-3 xl:px-3.5 whitespace-nowrap",
-                })}
-              >
-                Admin Portal
+                <LayoutDashboard className="h-4 w-4" />
+                {roleMeta.workspaceLabel}
               </Link>
             ) : (
               <Link
@@ -310,19 +349,91 @@ export function Header({
               )}
             </Link>
 
-            <Link
-              href={hydrated && user.signedIn ? "/account" : "/login"}
-              className={buttonStyles({
-                variant: "secondary",
-                size: "sm",
-                className: "h-10 px-3.5",
-              })}
-            >
-              <User className="h-4 w-4 text-[#056CB9]" />
-              <span>
-                {hydrated && user.signedIn ? user.name.split(" ")[0] : "Sign In"}
-              </span>
-            </Link>
+            {isSignedIn ? (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen((prev) => !prev)}
+                  aria-expanded={accountMenuOpen}
+                  className="inline-flex h-10 items-center gap-2 rounded-[8px] border border-[#E8E7E2] bg-white px-3 text-[13px] font-semibold text-[#171717] transition-colors hover:border-[#056CB9]/40 hover:bg-[#FAF9F5] cursor-pointer"
+                >
+                  <User className="h-4 w-4 text-[#056CB9] shrink-0" />
+                  <span className="max-w-[90px] truncate">{firstName}</span>
+                  <span className="rounded-full bg-[#EAF4FB] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#056CB9]">
+                    {roleMeta.roleLabel}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "h-3.5 w-3.5 text-[#666666] transition-transform duration-150",
+                      accountMenuOpen && "rotate-180"
+                    )}
+                  />
+                </button>
+
+                {accountMenuOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-60 rounded-[14px] border border-[#E8E7E2] bg-white p-2 shadow-[0_14px_36px_rgba(0,0,0,0.1)] z-50">
+                    <div className="border-b border-[#E8E7E2] px-3 py-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-bold text-[#171717] truncate">
+                          {user.name || firstName}
+                        </span>
+                        <span className="rounded-full bg-[#EAF4FB] px-2 py-0.5 text-[10px] font-bold uppercase text-[#056CB9]">
+                          {roleMeta.roleLabel}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-[#666666] truncate">
+                        {user.email}
+                      </p>
+                    </div>
+                    <div className="py-1 space-y-0.5">
+                      <Link
+                        href={roleMeta.workspaceHref}
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-[8px] px-3 py-2 text-[13px] font-medium text-[#171717] hover:bg-[#EAF4FB]/70 hover:text-[#056CB9]"
+                      >
+                        <LayoutDashboard className="h-4 w-4 text-[#056CB9]" />
+                        {roleMeta.workspaceLabel}
+                      </Link>
+                      {user.role === "CUSTOMER" && (
+                        <Link
+                          href="/account?tab=bookings"
+                          onClick={() => setAccountMenuOpen(false)}
+                          className="flex items-center gap-2 rounded-[8px] px-3 py-2 text-[13px] text-[#444444] hover:bg-[#FAF9F5] hover:text-[#171717]"
+                        >
+                          <ShoppingBag className="h-4 w-4 text-[#666666]" />
+                          My Bookings
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setAccountMenuOpen(false);
+                          await signOut();
+                          router.push("/");
+                          router.refresh();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-[8px] px-3 py-2 text-left text-[13px] font-medium text-[#D64545] hover:bg-[#D64545]/10 cursor-pointer"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        Sign Out
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className={buttonStyles({
+                  variant: "secondary",
+                  size: "sm",
+                  className: "h-10 px-3.5",
+                })}
+              >
+                <User className="h-4 w-4 text-[#056CB9]" />
+                <span>Sign In</span>
+              </Link>
+            )}
           </div>
 
           <button
@@ -376,7 +487,23 @@ export function Header({
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 space-y-1">
-              {navItems.map((item) => {
+              {isSignedIn && (
+                <div className="mb-3 rounded-[12px] border border-[#056CB9]/20 bg-[#EAF4FB]/60 p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[14px] font-bold text-[#171717] truncate">
+                      {user.name || firstName}
+                    </span>
+                    <span className="shrink-0 rounded-full bg-[#056CB9] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                      {roleMeta.roleLabel}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[12px] text-[#555555] truncate">
+                    {user.email}
+                  </p>
+                </div>
+              )}
+
+              {visibleNavItems.map((item) => {
                 const hasChildren = Boolean(item.children?.length);
                 const isExpanded = expandedMobileGroup === item.label;
 
@@ -472,18 +599,38 @@ export function Header({
                   <ShoppingBag className="h-3.5 w-3.5 text-[#056CB9]" />
                   <span>Cart ({hydrated ? cartCount : 0})</span>
                 </Link>
-                <Link
-                  href={hydrated && user.signedIn ? "/account" : "/login"}
-                  onClick={() => setMobileOpen(false)}
-                  className={buttonStyles({ variant: "outline", size: "sm", className: "px-2 text-[12px]" })}
-                >
-                  <User className="h-3.5 w-3.5" />
-                  <span>{hydrated && user.signedIn ? "Account" : "Sign In"}</span>
-                </Link>
+                {isSignedIn ? (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setMobileOpen(false);
+                      await signOut();
+                      router.push("/");
+                      router.refresh();
+                    }}
+                    className={buttonStyles({
+                      variant: "outline",
+                      size: "sm",
+                      className: "px-2 text-[12px] text-[#D64545] border-[#D64545]/30 hover:bg-[#D64545]/10",
+                    })}
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                ) : (
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className={buttonStyles({ variant: "outline", size: "sm", className: "px-2 text-[12px]" })}
+                  >
+                    <User className="h-3.5 w-3.5" />
+                    <span>Sign In</span>
+                  </Link>
+                )}
               </div>
-              {hydrated && user.signedIn && user.role === "HOST" ? (
+              {isSignedIn ? (
                 <Link
-                  href="/host-dashboard"
+                  href={roleMeta.workspaceHref}
                   onClick={() => setMobileOpen(false)}
                   className={buttonStyles({
                     variant: "primary",
@@ -491,19 +638,8 @@ export function Header({
                     fullWidth: true,
                   })}
                 >
-                  Tripister Dashboard
-                </Link>
-              ) : hydrated && user.signedIn && user.role === "ADMIN" ? (
-                <Link
-                  href="/admin-portal"
-                  onClick={() => setMobileOpen(false)}
-                  className={buttonStyles({
-                    variant: "primary",
-                    size: "md",
-                    fullWidth: true,
-                  })}
-                >
-                  Admin Portal
+                  <LayoutDashboard className="h-4 w-4" />
+                  {roleMeta.workspaceLabel}
                 </Link>
               ) : (
                 <Link

@@ -114,12 +114,14 @@ export async function sendHostWelcomeEmail(params: {
   email: string;
   fullName: string;
   listingTitle: string;
+  referralCode?: string;
 }) {
   const baseUrl = getSiteBaseUrl();
   const dashboardUrl = `${baseUrl}/host-dashboard`;
   const loginUrl = `${baseUrl}/host-login`;
   const safeName = escapeHtml(params.fullName);
   const safeTitle = escapeHtml(params.listingTitle);
+  const safeRefCode = params.referralCode ? escapeHtml(params.referralCode) : "";
 
   return sendDeduplicatedEmail({
     eventKey: `host-welcome:${params.userId}`,
@@ -131,6 +133,7 @@ export async function sendHostWelcomeEmail(params: {
       "Welcome to Tripistry Goa! Your host registration has been received and your account is now active.",
       "",
       `Primary Offering: ${params.listingTitle}`,
+      params.referralCode ? `Your Unique Host Referral Code: ${params.referralCode}` : "",
       "",
       "What happens next:",
       "1. Our Anjuna host onboarding team reviews your host profile and submitted details.",
@@ -141,7 +144,9 @@ export async function sendHostWelcomeEmail(params: {
       `Host Sign In: ${loginUrl}`,
       "",
       "Tripistry Private Limited · Anjuna, Goa · help@tripistry.in | info@tripistry.in",
-    ].join("\n"),
+    ]
+      .filter(Boolean)
+      .join("\n"),
     html: buildBrandedEmailHtml({
       eyebrow: "Welcome to Tripistry",
       title: `Welcome aboard, ${safeName}!`,
@@ -149,6 +154,14 @@ export async function sendHostWelcomeEmail(params: {
         <p style="margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: #444444;">
           Thank you for verifying your email and registering as a Goa Host with <strong>Tripistry Private Limited</strong>. Your host account and profile (<strong>${safeTitle}</strong>) are now saved in our system.
         </p>
+        ${
+          safeRefCode
+            ? `<div style="background: #EAF4FB; border: 1px solid #056CB9; border-radius: 10px; padding: 14px 16px; margin: 16px 0;">
+                 <p style="margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #056CB9;">Your Unique Referral Code</p>
+                 <p style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.08em; color: #171717;">${safeRefCode}</p>
+               </div>`
+            : ""
+        }
         <div style="background: #FAF9F5; border: 1px solid #E8E7E2; border-radius: 10px; padding: 16px; margin: 16px 0;">
           <p style="margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #171717;">
             Next Steps &amp; Review Process
@@ -1175,6 +1188,409 @@ export async function sendRefundProcessedNotification(params: {
       title: `Refund Issued · ${params.referenceCode}`,
       message: `INR ${params.amountInr.toLocaleString("en-IN")} refunded to your original payment method.`,
       link: `/account?tab=bookings&booking=${params.bookingId}`,
+    }),
+  ]);
+}
+
+
+// ============================================================
+// Earner Affiliate, Referral Commission & Manual Payout Emails
+// ============================================================
+
+export async function sendEarnerWelcomeEmail(params: {
+  userId: string;
+  email: string;
+  fullName: string;
+  referralCode: string;
+  status: string;
+}) {
+  const dashboardUrl = `${getSiteBaseUrl()}/earner-dashboard`;
+  return sendDeduplicatedEmail({
+    eventKey: `earner-welcome:${params.userId}`,
+    to: params.email,
+    subject: "Welcome to Tripistry Affiliate Program — Application Received",
+    text: [
+      `Hello ${params.fullName},`,
+      "",
+      "Your Earner account registration on Tripistry has been received.",
+      `Your Unique Earner Code: ${params.referralCode}`,
+      `Current Status: ${params.status.replace("_", " ")}`,
+      "",
+      params.status === "approved"
+        ? "Your account is active. You can generate affiliate links right away."
+        : "Our admin team will review your application shortly. Once approved, you can generate affiliate links and start earning commissions.",
+      "",
+      `Earner Dashboard: ${dashboardUrl}`,
+    ].join("\n"),
+    html: buildBrandedEmailHtml({
+      eyebrow: "Tripistry Affiliate Program",
+      title: `Welcome, ${escapeHtml(params.fullName)}!`,
+      bodyHtml: `
+        <p style="margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: #444444;">
+          Thank you for joining the Tripistry Affiliate Program as an Earner.
+        </p>
+        <div style="background: #EAF4FB; border: 1px solid #056CB9; border-radius: 10px; padding: 14px 16px; margin: 16px 0;">
+          <p style="margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #056CB9;">Your Unique Earner Code</p>
+          <p style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.08em; color: #171717;">${escapeHtml(params.referralCode)}</p>
+        </div>
+        <p style="margin: 0 0 16px; font-size: 13px; color: #444444;">
+          ${
+            params.status === "approved"
+              ? "Your account is <strong>approved</strong>. Sign in to browse eligible listings and generate affiliate links."
+              : "Your application is currently <strong>Pending Review</strong>. You will receive an email as soon as our Admin team approves your account."
+          }
+        </p>
+        <a href="${dashboardUrl}" style="display: inline-block; background: #056CB9; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 600; padding: 11px 20px; border-radius: 8px;">
+          Open Earner Dashboard
+        </a>
+      `,
+    }),
+  });
+}
+
+export async function sendEarnerApplicationDecisionEmail(params: {
+  userId: string;
+  email: string;
+  fullName: string;
+  referralCode: string;
+  decision: "approved" | "rejected" | "suspended";
+  reason?: string;
+  decisionKey: string;
+}) {
+  const dashboardUrl = `${getSiteBaseUrl()}/earner-dashboard`;
+  const isApproved = params.decision === "approved";
+  const label =
+    params.decision === "approved"
+      ? "Approved"
+      : params.decision === "suspended"
+        ? "Suspended"
+        : "Not Approved";
+
+  await Promise.all([
+    sendDeduplicatedEmail({
+      eventKey: `earner-decision:${params.userId}:${params.decision}:${params.decisionKey}`,
+      to: params.email,
+      subject: `Tripistry Earner Application ${label} (${params.referralCode})`,
+      text: [
+        `Hello ${params.fullName},`,
+        "",
+        `Your Tripistry Earner account (${params.referralCode}) status has been updated to: ${label}.`,
+        params.reason ? `Reason: ${params.reason}` : "",
+        isApproved
+          ? `You can now generate unique affiliate links and track commissions at: ${dashboardUrl}`
+          : "If you have questions, please contact help@tripistry.in.",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      html: buildBrandedEmailHtml({
+        eyebrow: "Earner Account Update",
+        title: `Application ${label}`,
+        bodyHtml: `
+          <p style="margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: #444444;">
+            Hi <strong>${escapeHtml(params.fullName)}</strong>, your Tripistry Earner account (<strong>${escapeHtml(params.referralCode)}</strong>) is now <strong>${escapeHtml(label)}</strong>.
+          </p>
+          ${
+            params.reason
+              ? `<div style="margin: 14px 0; background: #FAF9F5; border: 1px solid #E8E7E2; border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #444444;">
+                   <strong>Note:</strong> ${escapeHtml(params.reason)}
+                 </div>`
+              : ""
+          }
+          ${
+            isApproved
+              ? `<a href="${dashboardUrl}" style="display: inline-block; background: #056CB9; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 600; padding: 11px 20px; border-radius: 8px;">Start Sharing Affiliate Links</a>`
+              : `<p style="margin: 0; font-size: 13px; color: #666666;">For assistance, reach out to help@tripistry.in.</p>`
+          }
+        `,
+      }),
+    }),
+    createInAppNotification({
+      userId: params.userId,
+      eventKey: `inapp:earner-decision:${params.userId}:${params.decision}:${params.decisionKey}`,
+      type: "earner_status",
+      title: `Earner Account ${label}`,
+      message: params.reason
+        ? `Status updated to ${label}. ${params.reason}`
+        : `Your affiliate account (${params.referralCode}) is now ${label}.`,
+      link: "/earner-dashboard",
+    }),
+  ]);
+}
+
+export async function sendEarnerCommissionEarnedEmail(params: {
+  ledgerId: string;
+  earnerUserId: string;
+  earnerEmail: string;
+  earnerName: string;
+  bookingReference: string;
+  listingTitle: string;
+  sourceChannel: string;
+  grossItemAmount: number;
+  commissionAmount: number;
+  ruleLabel: string;
+}) {
+  const dashboardUrl = `${getSiteBaseUrl()}/earner-dashboard?tab=earnings`;
+  await Promise.all([
+    sendDeduplicatedEmail({
+      eventKey: `earner-commission:${params.ledgerId}`,
+      to: params.earnerEmail,
+      subject: `New Affiliate Commission Earned: INR ${params.commissionAmount.toLocaleString("en-IN")} (${params.bookingReference})`,
+      text: [
+        `Hello ${params.earnerName},`,
+        "",
+        `Great news! A booking was confirmed via your affiliate link for "${params.listingTitle}".`,
+        `Booking Reference: ${params.bookingReference}`,
+        `Source / Channel: ${params.sourceChannel}`,
+        `Booking Item Value: INR ${params.grossItemAmount.toLocaleString("en-IN")}`,
+        `Commission Rule: ${params.ruleLabel}`,
+        `Commission Earned: INR ${params.commissionAmount.toLocaleString("en-IN")} (Status: Pending)`,
+        "",
+        "Commissions become eligible for payout after the stay/service is completed and the validation period ends.",
+        `Track earnings: ${dashboardUrl}`,
+      ].join("\n"),
+      html: buildBrandedEmailHtml({
+        eyebrow: "New Commission Earned",
+        title: `You earned INR ${params.commissionAmount.toLocaleString("en-IN")}!`,
+        bodyHtml: `
+          <p style="margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: #444444;">
+            Hi <strong>${escapeHtml(params.earnerName)}</strong>, a customer completed a booking through your affiliate link for <strong>${escapeHtml(params.listingTitle)}</strong>.
+          </p>
+          <table style="width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; color: #444444;">
+            <tr><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2;">Booking Reference</td><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2; text-align: right; font-weight: 600;">${escapeHtml(params.bookingReference)}</td></tr>
+            <tr><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2;">Source / Channel</td><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2; text-align: right;">${escapeHtml(params.sourceChannel)}</td></tr>
+            <tr><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2;">Item Amount</td><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2; text-align: right;">INR ${params.grossItemAmount.toLocaleString("en-IN")}</td></tr>
+            <tr><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2;">Commission Rate</td><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2; text-align: right;">${escapeHtml(params.ruleLabel)}</td></tr>
+            <tr><td style="padding: 8px 0; font-weight: 700; color: #171717;">Commission Earned (Pending)</td><td style="padding: 8px 0; text-align: right; font-weight: 700; color: #056CB9;">INR ${params.commissionAmount.toLocaleString("en-IN")}</td></tr>
+          </table>
+          <p style="margin: 0 0 16px; font-size: 12px; color: #666666;">
+            Commissions move from Pending to Eligible after service completion and the post-completion validation period.
+          </p>
+          <a href="${dashboardUrl}" style="display: inline-block; background: #056CB9; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 600; padding: 11px 20px; border-radius: 8px;">
+            View Earnings Ledger
+          </a>
+        `,
+      }),
+    }),
+    createInAppNotification({
+      userId: params.earnerUserId,
+      eventKey: `inapp:earner-commission:${params.ledgerId}`,
+      type: "commission",
+      title: `Commission Earned · INR ${params.commissionAmount.toLocaleString("en-IN")}`,
+      message: `${params.listingTitle} (${params.bookingReference}) via ${params.sourceChannel}.`,
+      link: "/earner-dashboard?tab=earnings",
+    }),
+  ]);
+}
+
+export async function sendPayoutRequestSubmittedAdminEmail(params: {
+  requestId: string;
+  requestCode: string;
+  recipientRole: "HOST" | "EARNER";
+  recipientName: string;
+  recipientEmail: string;
+  referralCode?: string;
+  grossRequestedAmount: number;
+}) {
+  const admins = await getSuperAdminRecipients();
+  const adminUrl = `${getSiteBaseUrl()}/admin-portal?tab=payouts`;
+
+  await Promise.all(
+    admins.map((adminEmail) =>
+      sendDeduplicatedEmail({
+        eventKey: `payout-req-admin:${params.requestId}:${adminEmail}`,
+        to: adminEmail,
+        subject: `New Payout Request ${params.requestCode} — INR ${params.grossRequestedAmount.toLocaleString("en-IN")} (${params.recipientRole})`,
+        text: [
+          "A new manual payout request has been submitted.",
+          `Request Code: ${params.requestCode}`,
+          `Role: ${params.recipientRole}`,
+          `Recipient: ${params.recipientName} (${params.recipientEmail})`,
+          params.referralCode ? `Referral Code: ${params.referralCode}` : "",
+          `Requested Gross Amount: INR ${params.grossRequestedAmount.toLocaleString("en-IN")}`,
+          "",
+          `Review in Admin Portal: ${adminUrl}`,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        html: buildBrandedEmailHtml({
+          eyebrow: "Manual Payout Request",
+          title: `New Request: ${escapeHtml(params.requestCode)}`,
+          bodyHtml: `
+            <p style="margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: #444444;">
+              <strong>${escapeHtml(params.recipientName)}</strong> (${escapeHtml(params.recipientRole)}${params.referralCode ? ` · ${escapeHtml(params.referralCode)}` : ""}) requested a manual payout of <strong>INR ${params.grossRequestedAmount.toLocaleString("en-IN")}</strong>.
+            </p>
+            <a href="${adminUrl}" style="display: inline-block; background: #056CB9; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 600; padding: 11px 20px; border-radius: 8px;">
+              Review Payout Request
+            </a>
+          `,
+        }),
+      })
+    )
+  );
+}
+
+export async function sendPayoutRequestDecisionEmail(params: {
+  requestId: string;
+  requestCode: string;
+  recipientUserId: string;
+  recipientRole: "HOST" | "EARNER";
+  recipientName: string;
+  recipientEmail: string;
+  decision: "approved" | "rejected";
+  grossRequestedAmount: number;
+  note?: string;
+}) {
+  const link =
+    params.recipientRole === "EARNER"
+      ? "/earner-dashboard?tab=payouts"
+      : "/host-dashboard?tab=referrals";
+  const url = `${getSiteBaseUrl()}${link}`;
+  const label = params.decision === "approved" ? "Approved" : "Rejected";
+
+  await Promise.all([
+    sendDeduplicatedEmail({
+      eventKey: `payout-req-decision:${params.requestId}:${params.decision}`,
+      to: params.recipientEmail,
+      subject: `Payout Request ${params.requestCode} ${label}`,
+      text: [
+        `Hello ${params.recipientName},`,
+        "",
+        `Your payout request ${params.requestCode} for INR ${params.grossRequestedAmount.toLocaleString("en-IN")} has been ${label.toLowerCase()}.`,
+        params.note ? `Note: ${params.note}` : "",
+        params.decision === "approved"
+          ? "Our finance team will process your manual transfer and email you the transaction reference once completed."
+          : "Please review the note and contact help@tripistry.in if needed.",
+        `View details: ${url}`,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      html: buildBrandedEmailHtml({
+        eyebrow: "Payout Request Update",
+        title: `Request ${escapeHtml(params.requestCode)} ${label}`,
+        bodyHtml: `
+          <p style="margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: #444444;">
+            Hi <strong>${escapeHtml(params.recipientName)}</strong>, your payout request for <strong>INR ${params.grossRequestedAmount.toLocaleString("en-IN")}</strong> has been <strong>${label}</strong>.
+          </p>
+          ${
+            params.note
+              ? `<div style="margin: 14px 0; background: #FAF9F5; border: 1px solid #E8E7E2; border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #444444;">
+                   <strong>Note:</strong> ${escapeHtml(params.note)}
+                 </div>`
+              : ""
+          }
+          <a href="${url}" style="display: inline-block; background: #056CB9; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 600; padding: 11px 20px; border-radius: 8px;">
+            View Payout Status
+          </a>
+        `,
+      }),
+    }),
+    createInAppNotification({
+      userId: params.recipientUserId,
+      eventKey: `inapp:payout-req-decision:${params.requestId}:${params.decision}`,
+      type: "payout",
+      title: `Payout Request ${label} · ${params.requestCode}`,
+      message: `INR ${params.grossRequestedAmount.toLocaleString("en-IN")}${params.note ? ` — ${params.note}` : ""}`,
+      link,
+    }),
+  ]);
+}
+
+export async function sendPayoutPaidEmail(params: {
+  payoutRecordId: string;
+  recipientUserId: string;
+  recipientRole: "HOST" | "EARNER";
+  recipientName: string;
+  recipientEmail: string;
+  grossAmount: number;
+  otherDeductions: number;
+  otherDeductionNotes?: string | null;
+  netPayableAmount: number;
+  gstApplicable: boolean;
+  gstPercent: number;
+  gstAmount: number;
+  recipientGstin?: string | null;
+  paymentDate: string;
+  paymentMethod: string;
+  transactionReference: string;
+  adminNotes?: string | null;
+}) {
+  const link =
+    params.recipientRole === "EARNER"
+      ? "/earner-dashboard?tab=payouts"
+      : "/host-dashboard?tab=referrals";
+  const url = `${getSiteBaseUrl()}${link}`;
+  const methodLabel = params.paymentMethod.replace(/_/g, " ").toUpperCase();
+
+  await Promise.all([
+    sendDeduplicatedEmail({
+      eventKey: `payout-paid:${params.payoutRecordId}`,
+      to: params.recipientEmail,
+      subject: `Payout Completed: INR ${params.netPayableAmount.toLocaleString("en-IN")} (Ref: ${params.transactionReference})`,
+      text: [
+        `Hello ${params.recipientName},`,
+        "",
+        "Your manual commission payout has been processed by Tripistry.",
+        `Payment Date: ${params.paymentDate}`,
+        `Payment Method: ${methodLabel}`,
+        `Transaction Reference: ${params.transactionReference}`,
+        `Gross Commission Amount: INR ${params.grossAmount.toLocaleString("en-IN")}`,
+        params.otherDeductions > 0
+          ? `Deductions${params.otherDeductionNotes ? ` (${params.otherDeductionNotes})` : ""}: -INR ${params.otherDeductions.toLocaleString("en-IN")}`
+          : "",
+        `Net Amount Received: INR ${params.netPayableAmount.toLocaleString("en-IN")}`,
+        params.gstApplicable
+          ? `GST Info: ${params.gstPercent}% / INR ${params.gstAmount.toLocaleString("en-IN")}${params.recipientGstin ? ` (GSTIN: ${params.recipientGstin})` : ""}`
+          : "",
+        params.adminNotes ? `Notes: ${params.adminNotes}` : "",
+        "",
+        `View payout history: ${url}`,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      html: buildBrandedEmailHtml({
+        eyebrow: "Payout Completed",
+        title: `INR ${params.netPayableAmount.toLocaleString("en-IN")} Paid`,
+        bodyHtml: `
+          <p style="margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: #444444;">
+            Hi <strong>${escapeHtml(params.recipientName)}</strong>, your commission payout has been manually transferred. Here is your payment summary:
+          </p>
+          <table style="width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; color: #444444;">
+            <tr><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2;">Payment Date</td><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2; text-align: right; font-weight: 600;">${escapeHtml(params.paymentDate)}</td></tr>
+            <tr><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2;">Payment Method</td><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2; text-align: right;">${escapeHtml(methodLabel)}</td></tr>
+            <tr><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2;">Transaction Reference</td><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2; text-align: right; font-family: monospace; font-weight: 600;">${escapeHtml(params.transactionReference)}</td></tr>
+            <tr><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2;">Gross Commission</td><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2; text-align: right;">INR ${params.grossAmount.toLocaleString("en-IN")}</td></tr>
+            ${
+              params.otherDeductions > 0
+                ? `<tr><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2;">Deductions${params.otherDeductionNotes ? ` (${escapeHtml(params.otherDeductionNotes)})` : ""}</td><td style="padding: 6px 0; border-bottom: 1px solid #E8E7E2; text-align: right; color: #B91C1C;">−INR ${params.otherDeductions.toLocaleString("en-IN")}</td></tr>`
+                : ""
+            }
+            <tr><td style="padding: 9px 0; font-weight: 700; font-size: 14px; color: #171717;">Net Amount Received</td><td style="padding: 9px 0; text-align: right; font-weight: 700; font-size: 15px; color: #056CB9;">INR ${params.netPayableAmount.toLocaleString("en-IN")}</td></tr>
+          </table>
+          ${
+            params.gstApplicable
+              ? `<div style="margin: 12px 0; background: #FAF9F5; border: 1px solid #E8E7E2; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #555555;">
+                   <strong>GST Details:</strong> ${params.gstPercent}% · INR ${params.gstAmount.toLocaleString("en-IN")}${params.recipientGstin ? ` · GSTIN: ${escapeHtml(params.recipientGstin)}` : ""}
+                 </div>`
+              : ""
+          }
+          ${
+            params.adminNotes
+              ? `<p style="margin: 0 0 14px; font-size: 12px; color: #666666;"><strong>Note:</strong> ${escapeHtml(params.adminNotes)}</p>`
+              : ""
+          }
+          <a href="${url}" style="display: inline-block; background: #056CB9; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 600; padding: 11px 20px; border-radius: 8px;">
+            View Payout History
+          </a>
+        `,
+      }),
+    }),
+    createInAppNotification({
+      userId: params.recipientUserId,
+      eventKey: `inapp:payout-paid:${params.payoutRecordId}`,
+      type: "payout",
+      title: `Payout Paid · INR ${params.netPayableAmount.toLocaleString("en-IN")}`,
+      message: `${methodLabel} ref: ${params.transactionReference} (${params.paymentDate}).`,
+      link,
     }),
   ]);
 }

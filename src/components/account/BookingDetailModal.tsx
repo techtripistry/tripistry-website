@@ -11,7 +11,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import type { CartItem, DemoBooking } from "@/types";
+import type { Booking, CartItem } from "@/types";
 import { formatDateShort, formatINR } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -98,7 +98,7 @@ export function BookingDetailModal({
   onCloseAction,
   onBookingUpdatedAction,
 }: {
-  booking: DemoBooking;
+  booking: Booking;
   onCloseAction: () => void;
   onBookingUpdatedAction: () => Promise<void> | void;
 }) {
