@@ -90,7 +90,26 @@ async function main() {
       "UPDATE host_listings SET affiliate_enabled = TRUE WHERE affiliate_enabled IS NULL"
     );
 
-    // 5. Count totals sequentially (avoids pg client concurrent query warning)
+    // 5. Remove any legacy commission_ledger rows tied to unpaid bookings
+    const unpaidLedgerRes = await client.query(
+      `DELETE FROM commission_ledger cl
+       USING customer_bookings cb
+       WHERE cl.booking_id = cb.id
+         AND cb.payment_status != 'paid'`
+    );
+
+    // 6. Ensure commission_ledger allows 'rejected' status
+    await client.query(`
+      ALTER TABLE commission_ledger
+        DROP CONSTRAINT IF EXISTS commission_ledger_status_check
+    `);
+    await client.query(`
+      ALTER TABLE commission_ledger
+        ADD CONSTRAINT commission_ledger_status_check
+        CHECK (status IN ('pending', 'eligible', 'approved', 'paid', 'rejected', 'reversed', 'voided'))
+    `);
+
+    // 7. Count totals sequentially (avoids pg client concurrent query warning)
     const hostTotal = await client.query<{ c: string }>("SELECT COUNT(*)::text AS c FROM host_profiles");
     const listingTotal = await client.query<{ c: string }>("SELECT COUNT(*)::text AS c FROM host_listings");
     const hostRuleTotal = await client.query<{ c: string }>("SELECT COUNT(*)::text AS c FROM commission_rules WHERE rule_kind = 'host_platform_fee'");
@@ -103,6 +122,8 @@ async function main() {
       hostCodesBackfilled,
       earnerCodesBackfilled,
       listingsUpdated: listingsRes.rowCount ?? 0,
+      unpaidLedgerRowsCleaned: unpaidLedgerRes.rowCount ?? 0,
+      commissionLedgerConstraintUpdated: true,
       totalHosts: Number(hostTotal.rows[0]?.c || 0),
       totalListings: Number(listingTotal.rows[0]?.c || 0),
       hostPlatformRulesCount: Number(hostRuleTotal.rows[0]?.c || 0),
